@@ -70,6 +70,15 @@ The installer is built with Tauri's NSIS bundler and uses the product name
 `e-Munshi Desktop`. It creates a Start menu shortcut and registers an uninstall
 entry for the current Windows user.
 
+### Microsoft Store (MSIX) edition
+
+The planned Microsoft Store edition is an unsigned x64 MSIX package that
+Microsoft Store re-signs after certification. Store installs are updated by
+Microsoft Store; the GitHub/NSIS in-app updater is disabled in that build.
+There is no published Store listing or real-identity Store package yet; Partner
+Center identity and Store submission approvals are owner actions. See
+[docs/MICROSOFT_STORE.md](MICROSOFT_STORE.md) for the Store flow and current status.
+
 ## 4. First launch
 
 1. The splash screen appears with the official school crest and shows connection

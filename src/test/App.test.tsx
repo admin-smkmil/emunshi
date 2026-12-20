@@ -53,6 +53,7 @@ const info: DesktopInfo = {
   webviewVersion: "143.0.3650.0",
   workspaceOrigin: "https://emunshi.great-site.net",
   buildProfile: "Release build",
+  distributionChannel: "direct",
 };
 
 const quietSettings: DesktopSettings = {
@@ -124,8 +125,12 @@ const updateFixture = {
 function prepare(overrides?: {
   settings?: DesktopSettings;
   connection?: ConnectionReport;
+  distributionChannel?: "direct" | "store";
 }) {
-  mocks.desktop.getInfo.mockResolvedValue(info);
+  mocks.desktop.getInfo.mockResolvedValue({
+    ...info,
+    distributionChannel: overrides?.distributionChannel ?? info.distributionChannel,
+  });
   mocks.desktop.getSettings.mockResolvedValue(overrides?.settings ?? quietSettings);
   mocks.desktop.saveSettings.mockImplementation(async (next: DesktopSettings) => next);
   mocks.desktop.checkConnection.mockResolvedValue(overrides?.connection ?? online);
@@ -289,5 +294,28 @@ describe("e-Munshi Desktop hub", () => {
       /Blocked a potentially unsafe download \(installer\.exe\)/,
     );
     expect(notice.closest(".inline-alert--info")).toBeVisible();
+  });
+
+  it("keeps Microsoft Store packages on the Store update channel", async () => {
+    const user = userEvent.setup();
+    prepare({
+      distributionChannel: "store",
+      settings: { ...quietSettings, checkUpdatesOnStart: true },
+    });
+    render(<App />);
+    await waitForOverview();
+    await new Promise((resolve) => window.setTimeout(resolve, 100));
+
+    expect(updaterMocks.checkForUpdate).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+    const updateToggle = await screen.findByRole("switch", {
+      name: "Check for updates at startup",
+    });
+    expect(updateToggle).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Managed by Microsoft Store" })).toBeDisabled();
+    expect(
+      screen.getAllByText(/Updates for the Microsoft Store edition are managed by Microsoft Store\./).length,
+    ).toBeGreaterThan(0);
   });
 });

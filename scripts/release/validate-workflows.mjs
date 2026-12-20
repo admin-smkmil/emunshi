@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Parse both GitHub Actions workflows with a strict YAML parser and assert the
- * release security contract. This is a fast static gate; it does not replace
- * executing the pipeline.
+ * Parse the GitHub Actions workflows with a strict YAML parser and assert the
+ * GitHub Release, CI, Microsoft Store MSIX packaging and manual Store submission
+ * contracts. This is a fast static gate; it does not replace executing pipelines.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -26,6 +26,8 @@ function load(relative) {
 
 const release = load(".github/workflows/release.yml");
 const ci = load(".github/workflows/ci.yml");
+const storePackage = load(".github/workflows/store-package.yml");
+const storeSubmission = load(".github/workflows/store-submission.yml");
 const releaseText = release.text;
 const workflow = release.workflow;
 const jobs = workflow?.jobs ?? {};
@@ -43,10 +45,10 @@ check(Array.isArray(jobs.publish?.needs) && jobs.publish.needs.includes("validat
 check(jobs.publish?.environment?.name === "release", "publish must use the protected release environment");
 check(workflow?.concurrency?.["cancel-in-progress"] === false, "release concurrency must not cancel an in-flight release");
 
-for (const [name, value] of [["release", release.workflow], ["ci", ci.workflow]]) {
+for (const [name, value] of [["release", release.workflow], ["ci", ci.workflow], ["store-package", storePackage.workflow], ["store-submission", storeSubmission.workflow]]) {
   check(value && typeof value === "object" && value.jobs && Object.keys(value.jobs).length > 0, `${name} workflow must define jobs`);
 }
-for (const [relative, item] of [["release", release], ["ci", ci]]) {
+for (const [relative, item] of [["release", release], ["ci", ci], ["store-package", storePackage], ["store-submission", storeSubmission]]) {
   check(!/continue-on-error/i.test(item.text), `${relative} workflow must not use continue-on-error`);
   check(!/\|\|\s*true\b/i.test(item.text), `${relative} workflow must not use || true bypasses`);
   for (const forbidden of ["--no-sign", "--no-verify", "--ignore-version-mismatches", "showSecrets", "print secret"]) {
@@ -159,10 +161,118 @@ check(publishJson.includes("release/RELEASE_NOTES.md") && publishJson.includes("
 check(ci.workflow?.jobs && ci.workflow.jobs.frontend && ci.workflow.jobs.rust && ci.workflow.jobs.security && ci.workflow.jobs.build,
   "CI workflow must retain frontend, rust, security and build jobs");
 check((JSON.stringify(ci.workflow)).includes("npm audit --audit-level=high"), "CI must retain npm high-severity audit");
+const ciJson = JSON.stringify(ci.workflow);
+check(ciJson.includes("--features store-channel"), "CI must test the Store-channel feature");
+check(ciJson.includes("npm run test:store"), "CI Windows build verification must run MSIX packaging tests");
+check(ciJson.includes("EMUNSHI_TEST_BINARY_PATH"), "CI MSIX fixture test must receive the built Store-channel binary path");
+
+// Microsoft Store MSIX packaging: separate from GitHub Release signing, closes
+// identity before build, produces only an unsigned Store candidate artifact and
+// never submits or publishes a release.
+const storePackageWorkflow = storePackage.workflow;
+const storePackageJobs = storePackageWorkflow?.jobs ?? {};
+check(Object.keys(storePackageJobs).join(",") === "package", "Store package workflow must contain one package job");
+check(Array.isArray(storePackageWorkflow?.on?.push?.tags) && storePackageWorkflow.on.push.tags[0] === "v*",
+  "Store package workflow must build on v* tags");
+check(Object.prototype.hasOwnProperty.call(storePackageWorkflow?.on ?? {}, "workflow_dispatch"),
+  "Store package workflow must allow manual dispatch");
+check(!Object.prototype.hasOwnProperty.call(storePackageWorkflow?.on ?? {}, "pull_request"),
+  "Store package workflow must not run on pull requests");
+check(JSON.stringify(storePackageWorkflow?.permissions) === JSON.stringify({ contents: "read" }),
+  "Store package workflow must have contents: read at top level");
+check(JSON.stringify(storePackageJobs.package?.permissions) === JSON.stringify({ contents: "read" }),
+  "Store package job must be read-only");
+check(!JSON.stringify(storePackageWorkflow).includes('"write"'), "Store package workflow must not request write permissions");
+check(storePackageJobs.package?.environment === undefined, "Store package workflow must not require a Store submission environment");
+const storePackageSteps = storePackageJobs.package?.steps ?? [];
+assertOrder(storePackageSteps, [
+  "validate-store-identity.ps1",
+  "npm ci",
+  "npm run validate",
+  "npx tauri build --no-bundle --features store-channel",
+  "build-msix.ps1 -StoreChannelBinary",
+  "actions/upload-artifact@v4",
+], ["Store identity preflight", "Store dependency install", "Store repository validation", "Store-channel binary build", "MSIX build/validation", "Store MSIX artifact upload"]);
+const storePackageJson = JSON.stringify(storePackageWorkflow);
+for (const required of [
+  "vars.MSIX_PACKAGE_IDENTITY_NAME",
+  "vars.MSIX_IDENTITY_PUBLISHER",
+  "vars.MSIX_PUBLISHER_DISPLAY_NAME",
+  "cargo test --manifest-path src-tauri/Cargo.toml --features store-channel",
+]) {
+  check(storePackageJson.includes(required), `Store package workflow is missing required configuration: ${required}`);
+}
+check(storePackage.text.includes("name: store-msix"), "Store package workflow must name its artifact store-msix");
+check(storePackage.text.includes("path: store-msix/"), "Store package workflow must upload store-msix/");
+for (const forbidden of ["secrets.", "AUTHENTICODE_", "TAURI_SIGNING_PRIVATE_KEY", "msstore publish", "msstore submission", "gh release create"]) {
+  check(!storePackageJson.includes(forbidden), `Store package workflow must not contain ${forbidden}`);
+}
+check(!storePackageJson.includes('"write"'), "Store package workflow must never request write permissions");
+
+// Microsoft Store submission: manual dispatch only, protected environment,
+// typed confirmation, artifact revalidation, no automatic publication.
+const storeSubmissionWorkflow = storeSubmission.workflow;
+const storeSubmissionJobs = storeSubmissionWorkflow?.jobs ?? {};
+check(Object.keys(storeSubmissionWorkflow?.on ?? {}).join(",") === "workflow_dispatch",
+  "Store submission workflow must be workflow_dispatch only (no push/tag/pull_request trigger)");
+check(Object.keys(storeSubmissionJobs).join(",") === "submit", "Store submission workflow must contain one submit job");
+check(storeSubmissionJobs.submit?.environment?.name === "microsoft-store",
+  "Store submission must use the protected microsoft-store environment");
+check(JSON.stringify(storeSubmissionWorkflow?.permissions) === JSON.stringify({ contents: "read", actions: "read" }),
+  "Store submission top-level permissions must be contents/actions read only");
+check(JSON.stringify(storeSubmissionJobs.submit?.permissions ?? { contents: "read", actions: "read" }) ===
+  JSON.stringify({ contents: "read", actions: "read" }), "Store submission job must be read-only");
+check(!JSON.stringify(storeSubmissionWorkflow).includes('"write"'), "Store submission workflow must not request write permissions");
+for (const inputName of ["package_run_id", "app_version", "confirmation"]) {
+  check(Object.prototype.hasOwnProperty.call(storeSubmissionWorkflow?.on?.workflow_dispatch?.inputs ?? {}, inputName),
+    `Store submission workflow must declare input ${inputName}`);
+}
+const storeSubmissionSteps = storeSubmissionJobs.submit?.steps ?? [];
+assertOrder(storeSubmissionSteps, [
+  "SUBMIT $($env:APP_VERSION)",
+  "gh run download",
+  "validate-msix.ps1",
+  "microsoft/microsoft-store-apppublisher@v1.1",
+  "msstore reconfigure",
+  "msstore publish",
+  "msstore submission publish",
+], ["typed Store confirmation gate", "approved artifact download", "downloaded MSIX revalidation", "official Store CLI install", "Partner Center authentication", "draft Store package upload", "Store submission commit"]);
+const storePublishIndex = findStep(storeSubmissionSteps, "msstore publish", "draft Store package upload");
+check(storeSubmissionSteps[storePublishIndex] && JSON.stringify(storeSubmissionSteps[storePublishIndex]).includes("--noCommit"),
+  "draft Store package upload must pass --noCommit before the explicit commit step");
+const storeCommitIndex = findStep(storeSubmissionSteps, "msstore submission publish", "Store submission commit");
+check(storeSubmissionSteps[storeCommitIndex] && JSON.stringify(storeSubmissionSteps[storeCommitIndex]).includes("msstore submission poll"),
+  "Store submission commit must poll certification status");
+const storeSubmissionJson = JSON.stringify(storeSubmissionWorkflow);
+for (const required of [
+  "inputs.package_run_id",
+  "inputs.app_version",
+  "inputs.confirmation",
+  "vars.STORE_PRODUCT_ID",
+  "vars.MSIX_PACKAGE_IDENTITY_NAME",
+  "vars.MSIX_IDENTITY_PUBLISHER",
+  "secrets.MSSTORE_TENANT_ID",
+  "secrets.MSSTORE_SELLER_ID",
+  "secrets.MSSTORE_CLIENT_ID",
+  "secrets.MSSTORE_CLIENT_SECRET",
+  "--inputFile",
+  "workflowName -ne",
+  "Microsoft Store MSIX Package",
+  "headSha -ne $env:GITHUB_SHA",
+]) {
+  check(storeSubmissionJson.includes(required), `Store submission workflow is missing required configuration: ${required}`);
+}
+for (const forbidden of ["gh release create", "git tag", "git push", "--force", "continue-on-error", "|| true"]) {
+  check(!storeSubmissionJson.includes(forbidden), `Store submission workflow must not contain ${forbidden}`);
+}
+for (const secretName of ["MSSTORE_TENANT_ID", "MSSTORE_SELLER_ID", "MSSTORE_CLIENT_ID", "MSSTORE_CLIENT_SECRET"]) {
+  check(!storeSubmission.text.includes(`Write-Host $env:${secretName}`) && !storeSubmission.text.includes(`echo ${secretName}`),
+    `Store submission must never echo ${secretName}`);
+}
 
 if (failures.length > 0) {
   console.error("Workflow validation failed:");
   for (const failure of failures) console.error(`  - ${failure}`);
   process.exit(1);
 }
-console.log("Workflow validation passed: 2 YAML files parsed; release gate order, permissions, fail-closed signing and approval contract verified.");
+console.log("Workflow validation passed: 4 YAML files parsed; GitHub Release gates, CI, Store MSIX packaging and manual Store submission contracts verified.");

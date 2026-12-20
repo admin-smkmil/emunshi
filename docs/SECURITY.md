@@ -193,6 +193,25 @@ Two independent signing systems are mandatory for the 1.0.1 remediation candidat
   remediated pipeline fails closed until a trusted certificate is provisioned;
   self-signed certificates are rejected by chain verification and test helpers are
   clearly test-only.
+- **Microsoft Store MSIX channel:** `.github/workflows/store-package.yml` builds a
+  separate x64 desktop-bridge MSIX with the `store-channel` Cargo feature, which
+  does not register the GitHub/NSIS updater. The manifest uses only the
+  `runFullTrust` restricted capability and exact Partner Center identity variables;
+  no identity is fabricated. `scripts/store/validate-msix.ps1` checks expected
+  identity/publisher, version/architecture, icon dimensions, executable version,
+  required resources, absence of extra protocol/file extensions and AppxBlockMap
+  full-file SHA-256 hashes. The package is intentionally unsigned for Store
+  ingestion (validator rejects an `AppxSignature.p7x` development signature);
+  Microsoft Store re-signs after certification. This does **not** replace the
+  Authenticode requirement for GitHub direct installers.
+- **Store submission control:** `.github/workflows/store-submission.yml` is
+  `workflow_dispatch` only, uses protected environment `microsoft-store` with
+  required reviewers, requires typed `SUBMIT <version>` confirmation and
+  Partner Center API secrets, downloads and revalidates the exact-commit verified
+  `store-msix` artifact, and uses the official Microsoft Store Developer CLI.
+  Tag pushes never submit to Store; first publication is an owner action in
+  Partner Center. The workflow has no GitHub write permission and never touches a
+  GitHub Release.
 
 ## 9. Secrets, dependencies and supply chain
 

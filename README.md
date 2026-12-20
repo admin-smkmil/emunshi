@@ -17,19 +17,30 @@
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-> **Release status — 21 December 2026 remediation:** the current stable tag and
-> release history remain **`v1.0.0`** at commit `6164b2e…`; **no GitHub Release has
-> been published**. Branch `release/emergency-pipeline-remediation` prepares
-> candidate **`v1.0.1`** with separate, fail-closed **Minisign updater** and
-> **Windows Authenticode** gates, independent post-signing verification and a
-> protected, explicitly authorised publication job. The candidate is currently
-> **BLOCKED** pending owner/admin provisioning of a CA-issued Authenticode
-> credential, repository variables, a protected `release` environment, an approved
-> new tag, and physical signed-installer QA. An unsigned or self-signed build is
-> never an eligible release. See
-> [reports/release-remediation/FINAL_RELEASE_READINESS_REPORT.md](reports/release-remediation/FINAL_RELEASE_READINESS_REPORT.md)
-> and [OWNER_ACTION_REQUIRED.md](reports/release-remediation/OWNER_ACTION_REQUIRED.md).
-> The v1.0.0 tag is not moved, recreated or reused for the new candidate.
+> **Dual-channel status — 21 December 2026:** the current stable tag remains
+> **`v1.0.0`** at commit `6164b2e…`; **no GitHub Release and no Store submission has
+> been published**. Branch `release/emergency-pipeline-remediation` (PR #9)
+> prepares candidate **`v1.0.1`** for two channels:
+>
+> - **GitHub Releases (direct NSIS + portable):** separate fail-closed Minisign and
+>   Windows Authenticode gates, independent verification and protected publication;
+>   **BLOCKED** on owner-provisioned CA-issued Authenticode credential/variables,
+>   protected `release` environment, approved new tag and physical signed-installer
+>   QA.
+> - **Microsoft Store (unsigned MSIX):** stable Microsoft MakeAppx/MakePri
+>   packaging, strict manifest/identity/block-map validation, Store-channel build
+>   with GitHub updater disabled, dedicated package workflow and a manual,
+>   environment-gated submission workflow. Engineering and synthetic-fixture tests
+>   are complete; actual packaging/submission is **OWNER INPUT REQUIRED** for
+>   Partner Center package identity and Store API configuration.
+>
+> No unsigned or self-signed installer is treated as an Authenticode-signed
+> direct-download release. Store packages are unsigned by the publisher because
+> Microsoft Store re-signs them after certification. See the
+> [dual-channel engineering report](reports/dual-channel/FINAL_ENGINEERING_REPORT.md),
+> [Microsoft Store guide](docs/MICROSOFT_STORE.md) and
+> [owner actions](reports/dual-channel/OWNER_ACTION_REQUIRED.md). The v1.0.0 tag is
+> not moved, recreated or reused.
 
 ## Overview
 
@@ -122,7 +133,7 @@ The compact 1024 × 720 layout is also captured at
 
 ## Download
 
-Production downloads are published only as GitHub Release assets:
+Production direct downloads are published only as GitHub Release assets:
 
 **<https://github.com/admin-smkmil/emunshi/releases>**
 
@@ -148,6 +159,17 @@ Get-Content .\SHA256SUMS.txt
 Get-AuthenticodeSignature .\e-Munshi-Desktop-<version>-windows-x64-setup.exe |
   Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
 ```
+
+### Microsoft Store channel
+
+The Store edition is planned as an unsigned x64 MSIX desktop-bridge package
+(`e-Munshi-Desktop-<version>-windows-x64-store-unsigned.msix`). Microsoft Store
+re-signs the package after certification, so a publisher CA certificate is not
+required for this channel. Store packages are built separately from the GitHub
+NSIS channel with the `store-channel` Cargo feature; that build disables the
+GitHub/NSIS in-app updater and uses Microsoft Store updates instead. No Store
+listing or package exists yet: Partner Center package identity and Store API
+configuration are owner inputs. See [docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md).
 
 ## Installation
 
@@ -372,6 +394,25 @@ cargo audit --file src-tauri/Cargo.lock
   [reports/release-remediation/WINDOWS_QA_REPORT.md](reports/release-remediation/WINDOWS_QA_REPORT.md)
   distinguish actual checks from outstanding physical Windows installation QA. Do
   not treat this README as a claim that a check ran.
+
+## Microsoft Store (MSIX) channel
+
+The dedicated Store packaging workflow is `.github/workflows/store-package.yml`.
+It requires Partner Center identity variables `MSIX_PACKAGE_IDENTITY_NAME` and
+`MSIX_IDENTITY_PUBLISHER` (plus optional `MSIX_PUBLISHER_DISPLAY_NAME`, default
+`GYTech | Digital Services Solutions`), builds the app with
+`--features store-channel`, packages with Microsoft MakeAppx/MakePri, validates
+the manifest, icons, executable version, minimal `runFullTrust` capability,
+block map and unsigned package state, and uploads only the verified unsigned
+`store-msix` artifact. It never submits to Microsoft Store.
+
+`.github/workflows/store-submission.yml` is manual (`workflow_dispatch`) only and
+requires the protected `microsoft-store` environment, typed `SUBMIT <version>`
+confirmation, an artifact from a successful Store package run at the exact current
+commit, revalidation of the downloaded package, and Entra ID Partner Center API
+credentials in Actions Secrets. The first Store publication must be completed by
+the owner in Partner Center; later updates can use this approved workflow. No Store
+submission has been executed.
 
 ## GitHub Releases and update mechanism
 

@@ -26,7 +26,13 @@
     "version:check": "node scripts/verify-version.mjs",
     "security:scan": "node scripts/check-secrets.mjs",
     "release:lint-workflows": "node scripts/release/validate-workflows.mjs",
-    "release:stage": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stage-release.ps1"
+    "release:stage": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stage-release.ps1",
+    "build:store": "tauri build --no-bundle --features store-channel",
+    "store:validate-identity": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/store/validate-store-identity.ps1",
+    "store:build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/store/build-msix.ps1 -StoreChannelBinary",
+    "store:validate": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/store/validate-msix.ps1",
+    "test:store": "node --test scripts/store/tests/store.test.mjs",
+    "sbom": "node scripts/generate-sbom.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

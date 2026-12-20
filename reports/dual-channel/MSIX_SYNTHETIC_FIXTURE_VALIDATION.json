@@ -1,0 +1,23 @@
+{
+    "schemaVersion":  1,
+    "validatedAt":  "2026-12-20T13:39:31Z",
+    "msixFile":  "e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix",
+    "msixSha256":  "74075f148d7fa3b6d0d1838c8b84c8556e10da95897b3eead68cc9b18f5cb280",
+    "msixSizeBytes":  2880356,
+    "application":  "e-Munshi Desktop",
+    "applicationVersion":  "1.0.1",
+    "msixVersion":  "1.0.1.0",
+    "architecture":  "x64",
+    "packageIdentityName":  "TestFixture.eMunshiDesktop",
+    "identityPublisher":  "CN=Test Fixture Publisher (Synthetic Validation Only)",
+    "publisherDisplayName":  "GYTech | Digital Services Solutions",
+    "unsigned":  true,
+    "storeWillResign":  true,
+    "capabilities":  [
+                         "runFullTrust"
+                     ],
+    "blockMapVerifiedFiles":  10,
+    "executable":  "emunshi-desktop.exe",
+    "resourcesPri":  "resources.pri",
+    "validation":  "passed"
+}

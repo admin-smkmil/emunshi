@@ -5,6 +5,7 @@ export interface TauriMockScenario {
   autoOpenWorkspace?: boolean;
   checkUpdatesOnStart?: boolean;
   updateVersion?: string | null;
+  distributionChannel?: "direct" | "store";
 }
 
 /**
@@ -86,6 +87,7 @@ export function installTauriMock(scenario: TauriMockScenario): void {
           webviewVersion: "143.0.3650.0",
           workspaceOrigin: "https://emunshi.great-site.net",
           buildProfile: "Release build",
+          distributionChannel: scenario.distributionChannel ?? "direct",
         };
       }
       if (command === "get_settings") {

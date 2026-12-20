@@ -54,6 +54,37 @@ The repository currently has no environments. Until the owner configures require
 reviewers, the `RELEASE_AUTHORIZATION` variable is the remaining explicit
 publication gate; both should be configured before the next tag.
 
+### 2.4 Microsoft Store MSIX channel (separate from GitHub direct releases)
+
+The Store channel does not use Authenticode PFX or Minisign secrets. It requires
+the exact public Partner Center identity values (never fabricated) as repository
+variables `MSIX_PACKAGE_IDENTITY_NAME` and `MSIX_IDENTITY_PUBLISHER`; optional
+`MSIX_PUBLISHER_DISPLAY_NAME` defaults to `GYTech | Digital Services Solutions`.
+For manual updates after the owner completes the first Store publication in
+Partner Center, also configure:
+
+- repository variable `STORE_PRODUCT_ID`;
+- Actions secrets `MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`, `MSSTORE_CLIENT_ID`,
+  `MSSTORE_CLIENT_SECRET` (Entra ID application linked to Partner Center);
+- protected environment `microsoft-store` with required reviewer(s) and approved
+  branch/tag restrictions.
+
+`.github/workflows/store-package.yml` builds and validates the unsigned x64 MSIX
+with MakeAppx/MakePri and uploads only the verified `store-msix` artifact. It never
+uses GitHub write permission or submits to Store. Microsoft Store re-signs the
+package after certification; do not upload a developer-signed MSIX.
+
+`.github/workflows/store-submission.yml` is manual `workflow_dispatch` only,
+requires typed `SUBMIT <version>` confirmation and the protected environment,
+requires a successful package run at the exact current commit, revalidates the
+downloaded artifact, uploads a draft with `--noCommit`, commits the submission and
+polls status. First publication and all legal agreements/listing/privacy fields
+remain owner actions in Partner Center. A tag push never submits to Store.
+
+Detailed instructions: [MICROSOFT_STORE.md](MICROSOFT_STORE.md),
+[RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) and
+[reports/dual-channel/OWNER_ACTION_REQUIRED.md](../reports/dual-channel/OWNER_ACTION_REQUIRED.md).
+
 ## 3. Certificate and secret handling rules
 
 - Only a legitimate CA-issued Code Signing certificate may sign Windows

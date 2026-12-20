@@ -59,6 +59,20 @@ flowchart TB
 The Rust core cannot read the remote DOM or session; it exchanges only typed hub
 state and menu events with the local UI.
 
+### Dual distribution channels
+
+The same Tauri 2 application core is shipped through two intentionally separate
+channels. GitHub direct installs use the NSIS installer, the Minisign-verified
+GitHub updater and CA-issued Authenticode publisher signing. Microsoft Store
+installs use an x64 desktop-bridge MSIX built with the Cargo `store-channel`
+feature: the GitHub/NSIS updater plugin is not registered, `DesktopInfo` reports
+the Store channel, and Settings/About indicate that updates are handled through
+Microsoft Store.
+The Store MSIX is unsigned for ingestion and re-signed by Microsoft Store after
+certification. Both channels use the same fixed production origin, WebView
+isolation, RBAC/server authority and local data model; no backend rewrite or
+database change is introduced. See [MICROSOFT_STORE.md](MICROSOFT_STORE.md).
+
 ### Why not load the site directly as the only window?
 
 That would reduce desktop chrome but make offline guidance, diagnostics, settings,

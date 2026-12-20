@@ -38,7 +38,8 @@ In scope for this repository:
 - the fixed-origin and external-link allowlists;
 - workspace WebView isolation and navigation controls;
 - download handling and local session-data clearing;
-- updater signature trust, release packaging and GitHub Actions;
+- updater signature trust, Microsoft Store MSIX packaging/submission security,
+  release packaging and GitHub Actions;
 - accidental credential, session or student-data disclosure caused by this client.
 
 The production PHP/MySQL e-Munshi application is **not** in this repository and was
@@ -66,8 +67,11 @@ disclosure.
 
 Read [docs/SECURITY.md](docs/SECURITY.md) for the implemented controls and
 [docs/SECURITY_ASSESSMENT.md](docs/SECURITY_ASSESSMENT.md) for the desktop-specific
-assessment. The release workflow requires updater signing secrets and refuses to
-publish if quality checks or signing fail.
+assessment. The GitHub Release workflow requires updater signing secrets and
+CA-issued Authenticode credentials and refuses to publish if quality checks or
+signing fail. The Microsoft Store channel uses a separate unsigned MSIX built with
+the GitHub updater disabled; Microsoft Store re-signs after certification, and
+Store submission is manual, protected and never triggered by a tag.
 
 Never post production secrets in any repository channel. If a secret is exposed,
 revoke or rotate it first, then report the exposure privately.

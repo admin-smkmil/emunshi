@@ -45,6 +45,12 @@ signature before this release can be published. The updater signature is applied
 over the final signed installer and verified independently against the existing
 configured Minisign public key.
 
+The same source also prepares a separate x64 Microsoft Store MSIX with the GitHub
+updater disabled. Store packages are unsigned for Store ingestion and are
+re-signed by Microsoft Store after certification; a Store submission is manual,
+protected and is not performed by a tag build. Partner Center identity and Store
+API configuration are owner inputs.
+
 ## Security information
 
 - Production navigation is fixed to HTTPS and the compiled e-Munshi origin.
@@ -79,6 +85,9 @@ configured Minisign public key.
   environment approval is granted.
 - The current stable tag remains `v1.0.0`; this remediation candidate is `v1.0.1`
   and must receive a new tag only after owner review, merge and release approval.
+- No real-identity Microsoft Store MSIX or Store submission is included yet;
+  Partner Center package identity, Store product/Entra configuration and protected
+  `microsoft-store` approval remain owner inputs.
 - Offline use of school records is intentionally not supported. The workspace
   requires a live HTTPS connection to e-Munshi.
 - If the upstream site changes its sign-in or navigation requirements, desktop

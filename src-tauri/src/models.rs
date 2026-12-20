@@ -28,6 +28,7 @@ pub struct DesktopInfo {
     pub webview_version: String,
     pub workspace_origin: String,
     pub build_profile: String,
+    pub distribution_channel: String,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]

@@ -22,6 +22,19 @@ No unreleased changes are recorded yet.
   release workflow static validation.
 - Release remediation evidence reports and a Windows installation, upgrade,
   uninstall and reinstallation QA plan.
+- Microsoft Store MSIX desktop-bridge packaging using Windows SDK
+  MakeAppx/MakePri, a Partner-Center-identity manifest template, strict manifest,
+  icon, capability, executable-version, block-map and unsigned-package
+  validation, plus a dedicated read-only Store packaging workflow.
+- A `store-channel` Cargo feature that disables the GitHub/NSIS updater for Store
+  builds and a distribution-aware desktop UI; Store editions report Microsoft
+  Store-managed updates and disable GitHub update checks.
+- Manual, protected Microsoft Store submission workflow using the official Store
+  Developer CLI, typed confirmation, exact-commit artifact download,
+  revalidation, protected `microsoft-store` environment and no automatic
+  tag-triggered submission.
+- CycloneDX 1.5 SBOM generation from the locked npm and Cargo dependency graphs,
+  plus a dual-channel readiness, Store and owner-action evidence package.
 
 ### Changed
 
@@ -30,6 +43,12 @@ No unreleased changes are recorded yet.
 - Release assets are reverified in the publish job before publication; installer,
   portable executable and updater metadata are checked against the validated version.
 - Application version advanced to 1.0.1 for the remediation release candidate.
+- Windows bundle publisher metadata and the desktop About/footer presentation
+  now use the GYTech | Digital Services Solutions publisher brand; copyright and
+  licence ownership remain SMK Munshi Ibrahim.
+- Store-channel and GitHub-channel growth/update paths are separated: direct
+  NSIS installs use signed GitHub Releases; MSIX Store installs are serviced by
+  Microsoft Store and never invoke the NSIS self-updater.
 
 ### Security
 
@@ -37,6 +56,9 @@ No unreleased changes are recorded yet.
   self-signed certificate for a trusted publisher identity.
 - Updater private key/password pairing is proven with a temporary signature probe
   before the Windows build. Secret values are never printed or committed.
+- Microsoft Store packages are intentionally unsigned for Store ingestion;
+  Microsoft Store re-signs them after certification. This does not weaken the
+  GitHub direct-installer Authenticode requirement.
 
 ### Known limitations
 
@@ -45,6 +67,11 @@ No unreleased changes are recorded yet.
   the repository owner supplies it and approves the release environment.
 - Physical installation, upgrade and uninstallation validation of a trusted signed
   installer has not been performed.
+- Partner Center package identity (`MSIX_PACKAGE_IDENTITY_NAME`,
+  `MSIX_IDENTITY_PUBLISHER`), Store product ID and Partner Center API credentials
+  are not configured, so no real-identity MSIX Store artifact or submission has
+  been produced. The MSIX pipeline has been exercised with a synthetic temporary
+  test identity only.
 
 ## [1.0.0] - 2026-12-20
 

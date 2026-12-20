@@ -14,6 +14,7 @@ export interface DesktopInfo {
   webviewVersion: string;
   workspaceOrigin: string;
   buildProfile: string;
+  distributionChannel: "direct" | "store";
 }
 
 export type ConnectionState = "online" | "degraded" | "offline";

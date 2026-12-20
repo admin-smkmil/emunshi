@@ -35,7 +35,7 @@
     "active": true,
     "targets": ["nsis"],
     "createUpdaterArtifacts": true,
-    "publisher": "SMK Munshi Ibrahim",
+    "publisher": "GYTech | Digital Services Solutions",
     "copyright": "Copyright © 2026 SMK Munshi Ibrahim. All Rights Reserved.",
     "category": "Education",
     "shortDescription": "Secure Windows desktop gateway to the e-Munshi Digital Ecosystem",

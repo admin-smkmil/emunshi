@@ -1,0 +1,163 @@
+name: Microsoft Store Submission (Manual Approval)
+
+# A protected manual workflow for subsequent Store updates. Never triggered by a
+# tag/push and never publishes a GitHub Release. The first Store publication must
+# be completed in Partner Center. Requires environment "microsoft-store" with
+# required reviewers and Entra ID Partner Center API credentials in Actions Secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      package_run_id:
+        description: "Run ID of the successful 'Microsoft Store MSIX Package' workflow whose store-msix artifact is approved (must be the current commit)"
+        required: true
+        type: string
+      app_version:
+        description: "Exact app version in that artifact (for example 1.0.1)"
+        required: true
+        type: string
+      confirmation:
+        description: "Type exactly: SUBMIT <app_version>"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: store-submission-${{ inputs.app_version }}
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    name: Submit reviewed Store MSIX update
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      actions: read
+    environment:
+      name: microsoft-store
+      url: https://partner.microsoft.com/dashboard/apps-and-games/overview
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Require explicit typed confirmation and Partner Center configuration
+        shell: pwsh
+        env:
+          PACKAGE_RUN_ID: ${{ inputs.package_run_id }}
+          APP_VERSION: ${{ inputs.app_version }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          STORE_PRODUCT_ID: ${{ vars.STORE_PRODUCT_ID }}
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+        run: |
+          foreach ($name in @("PACKAGE_RUN_ID", "APP_VERSION", "CONFIRMATION")) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+              throw "Missing required workflow input: $name"
+            }
+          }
+          if ($env:CONFIRMATION -cne "SUBMIT $($env:APP_VERSION)") {
+            throw "Store submission not confirmed. Type exactly 'SUBMIT $($env:APP_VERSION)' in the confirmation input."
+          }
+          if ([string]::IsNullOrWhiteSpace($env:STORE_PRODUCT_ID)) {
+            throw "OWNER INPUT REQUIRED: repository variable STORE_PRODUCT_ID (Partner Center Store ID) is missing."
+          }
+          $missing = @()
+          foreach ($name in @("MSSTORE_TENANT_ID", "MSSTORE_SELLER_ID", "MSSTORE_CLIENT_ID", "MSSTORE_CLIENT_SECRET")) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) { $missing += $name }
+          }
+          if ($missing.Count -gt 0) {
+            throw ("OWNER INPUT REQUIRED: Partner Center API configuration is missing. Configure Actions secrets: " + ($missing -join ", ") + ". Use an Entra ID application linked to Partner Center; do not paste secrets into source files or logs.")
+          }
+          Write-Host "Explicit Store confirmation accepted for $($env:APP_VERSION). Protected environment 'microsoft-store' approval is required before this job starts."
+
+      - name: Download the specific approved store-msix artifact from the current commit
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_RUN_ID: ${{ inputs.package_run_id }}
+          APP_VERSION: ${{ inputs.app_version }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $runJson = & gh run view $env:PACKAGE_RUN_ID --repo $env:GITHUB_REPOSITORY --json workflowName,conclusion,headSha
+          if ($LASTEXITCODE -ne 0) { throw "Could not read package workflow run $($env:PACKAGE_RUN_ID)." }
+          $run = $runJson | ConvertFrom-Json
+          if ($run.workflowName -ne "Microsoft Store MSIX Package" -or $run.conclusion -ne "success") {
+            throw "Package run $($env:PACKAGE_RUN_ID) must be a successful 'Microsoft Store MSIX Package' run."
+          }
+          if ($run.headSha -ne $env:GITHUB_SHA) {
+            throw "Package run $($env:PACKAGE_RUN_ID) was built from a different commit ($($run.headSha)); this workflow must approve the exact current commit ($env:GITHUB_SHA)."
+          }
+          New-Item -ItemType Directory -Path store-submission/downloaded -Force | Out-Null
+          & gh run download $env:PACKAGE_RUN_ID --repo $env:GITHUB_REPOSITORY --name store-msix --dir store-submission/downloaded
+          if ($LASTEXITCODE -ne 0) { throw "Could not download store-msix artifact from run $($env:PACKAGE_RUN_ID)." }
+          $metadata = Get-Content store-submission/downloaded/store-package.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          if ([string]$metadata.applicationVersion -cne $env:APP_VERSION) {
+            throw "Downloaded package version '$($metadata.applicationVersion)' does not match approved app_version '$env:APP_VERSION'."
+          }
+          if ($metadata.unsigned -ne $true -or $metadata.storeChannelBinary -ne $true) {
+            throw "Downloaded artifact is not an unsigned Store-channel package; refusing Store submission."
+          }
+          $sums = Get-Content store-submission/downloaded/SHA256SUMS.txt -Encoding UTF8
+          foreach ($line in $sums) {
+            if ([string]::IsNullOrWhiteSpace($line)) { continue }
+            $match = [regex]::Match($line, "^([0-9a-f]{64})  ([^/\\]+)$")
+            if (-not $match.Success) { throw "Malformed SHA256SUMS.txt line in Store artifact." }
+            $actual = (Get-FileHash -LiteralPath (Join-Path "store-submission/downloaded" $match.Groups[2].Value) -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $match.Groups[1].Value) { throw "SHA-256 mismatch in downloaded Store artifact for $($match.Groups[2].Value)." }
+          }
+          Write-Host "Downloaded approved Store MSIX artifact and verified its checksums."
+
+      - name: Independently revalidate the downloaded MSIX identity, manifest and block map
+        shell: pwsh
+        env:
+          MSIX_PACKAGE_IDENTITY_NAME: ${{ vars.MSIX_PACKAGE_IDENTITY_NAME }}
+          MSIX_IDENTITY_PUBLISHER: ${{ vars.MSIX_IDENTITY_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          $metadata = Get-Content store-submission/downloaded/store-package.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $msix = Join-Path "store-submission/downloaded" $metadata.msixFile
+          ./scripts/store/validate-msix.ps1 -MsixPath $msix -ExpectedVersion $metadata.msixVersion -ExpectedAppVersion $metadata.applicationVersion -ReportPath store-submission/revalidation.json
+          if ($LASTEXITCODE -ne 0) { throw "Downloaded Store MSIX failed independent validation." }
+
+      - name: Install Microsoft Store Developer CLI
+        uses: microsoft/microsoft-store-apppublisher@v1.1
+
+      - name: Configure Partner Center authentication without printing credentials
+        shell: pwsh
+        env:
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          & msstore reconfigure --tenantId $env:MSSTORE_TENANT_ID --sellerId $env:MSSTORE_SELLER_ID --clientId $env:MSSTORE_CLIENT_ID --clientSecret $env:MSSTORE_CLIENT_SECRET
+          if ($LASTEXITCODE -ne 0) { throw "Microsoft Store Developer CLI configuration failed." }
+
+      - name: Upload approved MSIX into a draft Store submission (not committed yet)
+        shell: pwsh
+        env:
+          STORE_PRODUCT_ID: ${{ vars.STORE_PRODUCT_ID }}
+        run: |
+          $metadata = Get-Content store-submission/downloaded/store-package.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $msix = Join-Path "store-submission/downloaded" $metadata.msixFile
+          & msstore publish $env:GITHUB_WORKSPACE --inputFile $msix --appId $env:STORE_PRODUCT_ID --noCommit
+          if ($LASTEXITCODE -ne 0) { throw "Uploading the approved Store MSIX draft failed. No Store submission was published by this step." }
+
+      - name: Commit the approved Store submission and poll certification status
+        shell: pwsh
+        env:
+          STORE_PRODUCT_ID: ${{ vars.STORE_PRODUCT_ID }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          & msstore submission publish $env:STORE_PRODUCT_ID
+          if ($LASTEXITCODE -ne 0) { throw "Store submission commit failed." }
+          & msstore submission poll $env:STORE_PRODUCT_ID
+          if ($LASTEXITCODE -ne 0) { throw "Store submission status polling failed after commit; check Partner Center." }

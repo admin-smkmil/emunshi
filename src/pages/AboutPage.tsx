@@ -66,6 +66,18 @@ export function AboutPage({ info, onOpenLink }: AboutPageProps) {
               <dd>{info.appVersion}</dd>
             </div>
             <div>
+              <dt>Publisher</dt>
+              <dd>GYTech | Digital Services Solutions</dd>
+            </div>
+            <div>
+              <dt>Distribution</dt>
+              <dd>
+                {info.distributionChannel === "store"
+                  ? "Microsoft Store (MSIX)"
+                  : "GitHub Releases (NSIS)"}
+              </dd>
+            </div>
+            <div>
               <dt>Framework</dt>
               <dd>Tauri {info.tauriVersion}</dd>
             </div>

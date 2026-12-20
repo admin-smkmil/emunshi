@@ -28,6 +28,7 @@ const cargoLock = read("src-tauri/Cargo.lock");
 const changelog = read("CHANGELOG.md");
 const appSource = read("src/App.tsx");
 const releaseNotesTemplate = read("docs/RELEASE_NOTES_TEMPLATE.md");
+const storeManifestTemplate = read("packaging/msix/Package.appxmanifest.template.xml");
 
 const packageSection = cargoToml.match(/\[package\]([\s\S]*?)(?:\r?\n\[|$)/);
 const cargoVersion = packageSection?.[1].match(/^\s*version\s*=\s*"([^"]+)"/m)?.[1];
@@ -64,6 +65,17 @@ if (!semver.test(version)) {
 for (const placeholder of ["{{VERSION}}", "{{TAG}}", "{{INSTALLER}}", "{{ZIP}}", "{{CHECKSUM_TABLE}}"]) {
   if (!releaseNotesTemplate.includes(placeholder)) {
     fail(`docs/RELEASE_NOTES_TEMPLATE.md is missing required placeholder ${placeholder}.`);
+  }
+}
+for (const placeholder of [
+  "{{PACKAGE_IDENTITY_NAME}}",
+  "{{IDENTITY_PUBLISHER}}",
+  "{{MSIX_VERSION}}",
+  "{{DISPLAY_NAME}}",
+  "{{PUBLISHER_DISPLAY_NAME}}",
+]) {
+  if (!storeManifestTemplate.includes(placeholder)) {
+    fail(`packaging/msix/Package.appxmanifest.template.xml is missing required placeholder ${placeholder}.`);
   }
 }
 

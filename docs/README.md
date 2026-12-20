@@ -16,6 +16,9 @@ installation and features.
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Inner loop, state/events, testing approach, visual conventions, pitfalls and definition of done |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Detailed contributor workflow and change requirements |
 | [RELEASE_PROCESS.md](RELEASE_PROCESS.md) | One-time repo setup, signing secrets, version/tag/release runbook, verification, rollback |
+| [MICROSOFT_STORE.md](MICROSOFT_STORE.md) | Microsoft Store MSIX tool evaluation, Partner Center identity, Store packaging/submission workflows, signing separation and checklist |
+| [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) | Combined GitHub Releases and Microsoft Store pre-publication checklist |
+| [SBOM.md](SBOM.md) | CycloneDX SBOM generation, scope and limitations |
 | [PRIVACY.md](PRIVACY.md) | Technical storage/network reference for the desktop client |
 | [RELEASE_NOTES_TEMPLATE.md](RELEASE_NOTES_TEMPLATE.md) | Template rendered by staging into each release's notes and checksum table |
 | [adr/0001-tauri-2-desktop-shell.md](adr/0001-tauri-2-desktop-shell.md) | Architecture decision record evaluating Tauri 2, Electron and .NET/WinUI WebView2 |

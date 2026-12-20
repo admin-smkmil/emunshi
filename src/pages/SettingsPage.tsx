@@ -16,6 +16,7 @@ interface SettingsPageProps {
   saving: boolean;
   sessionMessage: string | null;
   settings: DesktopSettings;
+  storeManagedUpdates: boolean;
   updateCheckMessage: { tone: "success" | "error"; text: string } | null;
   updateChecking: boolean;
 }
@@ -38,6 +39,7 @@ export function SettingsPage({
   saving,
   sessionMessage,
   settings,
+  storeManagedUpdates,
   updateCheckMessage,
   updateChecking,
 }: SettingsPageProps) {
@@ -111,7 +113,12 @@ export function SettingsPage({
             />
             <Toggle
               checked={settings.checkUpdatesOnStart}
-              description="Check GitHub Releases once at startup. Only the app version and update metadata are requested."
+              description={
+                storeManagedUpdates
+                  ? "Microsoft Store delivers updates for this edition. GitHub update checks are disabled."
+                  : "Check GitHub Releases once at startup. Only the app version and update metadata are requested."
+              }
+              disabled={storeManagedUpdates}
               label="Check for updates at startup"
               onChange={(checked) =>
                 void onUpdateSettings({ checkUpdatesOnStart: checked })
@@ -120,18 +127,31 @@ export function SettingsPage({
             <div className="settings-action-row">
               <div>
                 <strong>Check now</strong>
-                <span>Look for a newer signed release of e-Munshi Desktop.</span>
+                <span>
+                  {storeManagedUpdates
+                    ? "Microsoft Store keeps this edition up to date."
+                    : "Look for a newer signed release of e-Munshi Desktop."}
+                </span>
               </div>
               <button
                 className="btn btn--secondary btn--small"
-                disabled={updateChecking}
+                disabled={updateChecking || storeManagedUpdates}
                 onClick={onCheckUpdates}
                 type="button"
               >
                 <Icon className={updateChecking ? "spin" : undefined} name="refresh" size={15} />
-                {updateChecking ? "Checking…" : "Check for updates"}
+                {storeManagedUpdates
+                  ? "Managed by Microsoft Store"
+                  : updateChecking
+                    ? "Checking…"
+                    : "Check for updates"}
               </button>
             </div>
+            {storeManagedUpdates && (
+              <p className="settings-feedback settings-feedback--success" role="status">
+                Updates for the Microsoft Store edition are managed by Microsoft Store.
+              </p>
+            )}
             {updateCheckMessage && (
               <p
                 className={`settings-feedback settings-feedback--${updateCheckMessage.tone}`}
