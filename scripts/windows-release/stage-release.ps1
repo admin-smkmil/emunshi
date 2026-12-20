@@ -78,7 +78,10 @@ if ((Get-Item -LiteralPath $storeMsix).Length -ne [int64]$config.storeArtifact.p
 if ([string]::IsNullOrWhiteSpace($CommitSha)) { $CommitSha = (& git -C $root rev-parse HEAD 2>$null | Select-Object -First 1).Trim() }
 if ([string]::IsNullOrWhiteSpace($CommitSha)) { $CommitSha = $config.storeArtifact.headSha }
 $dirty = $false
-try { $dirty = -not [string]::IsNullOrWhiteSpace((& git -C $root status --porcelain 2>$null | Out-String).Trim()) } catch { }
+# Untracked staging directories (release/, artifacts/, downloaded store-artifact/)
+# are generated build inputs/outputs, not source modifications. Only tracked-file
+# differences should mark the build commit as dirty.
+try { $dirty = -not [string]::IsNullOrWhiteSpace((& git -C $root status --porcelain --untracked-files=no 2>$null | Out-String).Trim()) } catch { }
 
 $output = if ([IO.Path]::IsPathRooted($OutputDir)) { [IO.Path]::GetFullPath($OutputDir) } else { [IO.Path]::GetFullPath((Join-Path $root $OutputDir)) }
 if (Test-Path -LiteralPath $output) { Remove-Item -LiteralPath $output -Recurse -Force }
