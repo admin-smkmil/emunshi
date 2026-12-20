@@ -83,7 +83,19 @@ Do not move, recreate or delete existing tags/releases. Do not merge/publish/sub
 - [ ] Submission/certification result and Store listing URL recorded; no Store submission from tag push.
 - [ ] Never submit automatically; final legal agreements and publication remain owner actions.
 
-## D. Final decision
+## D. Multi-format unsigned Windows release (EXE + MSI + portable ZIP + preserved Store MSIX)
+
+- [ ] `windows-release.yml` run on the intended commit succeeds; artifact `windows-release-assets` contains the exact four package names, `SHA256SUMS.txt`, `release-manifest.json`, `RELEASE_NOTES.md` and validation evidence.
+- [ ] NSIS EXE, portable ZIP and MSI use the non-Store build; MSI has ProductVersion `1.0.1.0` and stable Upgrade Code `d5ef2fd2-80a6-54f8-96c3-075d91cbd424`.
+- [ ] Portable ZIP inventory is exactly the executable + portable README + LICENSE/NOTICE/THIRD_PARTY/README; portable launch smoke passed.
+- [ ] MSI Windows Installer properties, x64 template, product/manufacturer/upgrade code and administrative extraction checks passed.
+- [ ] Store MSIX equals pinned verified run `50654856329` artifact SHA `e571340f…a57a1b`; it is not rebuilt or replaced.
+- [ ] Release notes disclose unsigned direct packages, warn not to bypass SmartScreen, and state Store certification/public listing is not complete.
+- [ ] Independent validation passed all checks; system-level NSIS/MSI installation/uninstallation tests are recorded NOT TESTED unless actually run on a clean environment.
+- [ ] For publication: owner-approved existing tag (e.g. `v1.0.1`), protected `release` environment configured, `publish_release=true`; publish job re-verifies artifact and refuses to overwrite existing Release.
+- [ ] No GitHub Release/publish performed without explicit authorization.
+
+## E. Final decision
 
 - [ ] `READY` only when both channel gates applicable to this release pass and physical QA is complete.
 - [ ] Otherwise record exact external blocker and choose `ENGINEERING COMPLETE — EXTERNAL OWNER ACTION REQUIRED` (if only owner credentials/approvals/Store certification remain) or a lower status if technical work remains.

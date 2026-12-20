@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "workflow": "Microsoft Store MSIX Package",
+  "workflowFile": ".github/workflows/store-package.yml",
+  "workflowRunId": 50654856329,
+  "workflowRunUrl": "https://github.com/admin-smkmil/emunshi/actions/runs/50654856329",
+  "event": "workflow_dispatch",
+  "ref": "main",
+  "headSha": "e692a9c24451d6f7a40019c0afa7ed43e7f2a845",
+  "conclusion": "success",
+  "runCreatedAt": "2026-12-20T17:10:16Z",
+  "runUpdatedAt": "2026-12-20T17:17:24Z",
+  "artifact": {
+    "id": 17377554360,
+    "name": "store-msix",
+    "sizeInBytes": 2879968,
+    "digest": "sha256:c49c435b4f4227b5b395e65f457acd53bb00ceda5c6cea965a02cdb9f97c684a",
+    "downloadedZipSha256": "c49c435b4f4227b5b395e65f457acd53bb00ceda5c6cea965a02cdb9f97c684a",
+    "digestMatches": true,
+    "createdAt": "2026-12-20T17:16:49Z",
+    "expired": false
+  },
+  "package": {
+    "fileName": "e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix",
+    "sizeInBytes": 2880921,
+    "sha256": "e571340ff9781f472b50cad26858d00e23552f623cadf8a4a738b9eda0a57a1b",
+    "applicationVersion": "1.0.1",
+    "msixVersion": "1.0.1.0",
+    "architecture": "x64",
+    "packageIdentityName": "GYTechDigitalServicesSolu.e-MunshiDesktop",
+    "identityPublisher": "CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9",
+    "publisherDisplayName": "GYTech | Digital Services Solutions",
+    "storeProductId": "9N2LWF9TK7SW",
+    "unsigned": true,
+    "storeWillResign": true
+  },
+  "validation": {
+    "workflowValidation": "success",
+    "independentValidation": "passed",
+    "independentValidationReport": "independent-revalidation.json",
+    "blockMapVerifiedFiles": 10,
+    "capabilities": ["runFullTrust"],
+    "expectedPackageFileCount": 11,
+    "actualPackageFileCount": 11,
+    "unexpectedPackageFiles": [],
+    "missingExpectedPackageFiles": []
+  },
+  "artifactFiles": [
+    {
+      "name": "e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix",
+      "sizeInBytes": 2880921,
+      "sha256": "e571340ff9781f472b50cad26858d00e23552f623cadf8a4a738b9eda0a57a1b"
+    },
+    {
+      "name": "msix-validation.json",
+      "sizeInBytes": 818,
+      "sha256": "d0aad7ef4b86132145eb8844d237916ee9c88f858914abac93216f8b619e8e70"
+    },
+    {
+      "name": "store-package.json",
+      "sizeInBytes": 1122,
+      "sha256": "eeef22e07c44bb0fee7e54343758903fe0e01a66257c53e6b0002c2fc1589d13"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "sizeInBytes": 293
+    }
+  ],
+  "submission": {
+    "route": "manual Partner Center upload and certification",
+    "storeSubmissionWorkflowInvoked": false,
+    "storeSubmissionPerformed": false,
+    "certificationStatus": "not submitted"
+  }
+}

@@ -7,13 +7,13 @@
 | MSIX packaging implementation | **Complete and validated** |
 | Authoritative Partner Center identity | **Configured in `packaging/msix/store-identity.json` and hardcoded fail-closed checks** |
 | Store-channel desktop build | **Working** — `store-channel` feature disables the GitHub/NSIS updater |
-| Production-identity unsigned MSIX candidate | **Built and validated locally** — `store-msix/e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix` (ignored staging; not committed/submitted) |
+| Production-identity unsigned MSIX | **Verified GitHub Actions artifact** from run `50654856329` — SHA-256 `e571340f…a57a1b`; preserved for release asset use; not submitted/certified |
 | Microsoft Store package workflow | **Implemented** — `.github/workflows/store-package.yml` |
 | Manual Store submission workflow | **Implemented/static-validated** — `.github/workflows/store-submission.yml` |
 | Store listing materials | **Prepared** — `store-listing/` |
 | WACK | **NOT EXECUTED** — `appcert.exe` requires elevation on this host |
 | Clean Store-signed install/launch/upgrade QA | **NOT EXECUTED** — no Store-certified package/flight |
-| Microsoft Store submission/certification | **NOT PERFORMED** — no `MSSTORE_*` secrets, `microsoft-store` environment, or owner approval |
+| Microsoft Store submission/certification | **NOT PERFORMED** — Store API secrets and protected `microsoft-store` environment are configured; owner submission/certification approval remains |
 | Public Store listing | Store URL returned HTTP 410/ProductNotFound at last check; not yet publicly listed |
 | Publisher Authenticode certificate for Store MSIX | **Not required by this channel** — Microsoft Store re-signs after certification |
 
@@ -55,10 +55,10 @@ Rules enforced by `scripts/store/MsixTools.ps1`:
 
 No additional Partner Center identity variables are required in GitHub. The old
 `MSIX_*`/`STORE_PRODUCT_ID` variable schema was removed to avoid duplicate
-configuration; only the encrypted Store API credentials
-(`MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`, `MSSTORE_CLIENT_ID`,
-`MSSTORE_CLIENT_SECRET`) and protected `microsoft-store` environment remain owner
-actions for submission.
+configuration. The encrypted Store API credentials (`MSSTORE_TENANT_ID`,
+`MSSTORE_SELLER_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`) and protected
+`microsoft-store` environment are configured by the owner; Store submission,
+certification and public listing remain owner/certification actions.
 
 ## 2. Tool choice and rationale
 
