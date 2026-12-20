@@ -209,8 +209,55 @@ a passing installation result.
 
 ### 6.2 Tag/release workflow and published Release
 
-This subsection is completed after the tag-triggered release workflow is observed.
-At the time of writing, no GitHub Release or tag exists yet; the tag is only pushed
-after the successful CI run above and is expected to be blocked by the required
-updater-signing repository secrets unless the owner has supplied them. The actual
-tag workflow conclusion and any Release URL are recorded below after that run.
+- Annotated tag `v1.0.0` (tag object `6ab7162069c90a63c65bb06421e1a2f8dfa2a569`)
+  was pushed to target validated commit
+  `6164b2e79ad16a3b3b72f3313f5d00d6cdd095c0`.
+- Tag-triggered **Release** run `50618958789`:
+  <https://github.com/admin-smkmil/emunshi/actions/runs/50618958789>.
+  Result: **failure**, as expected without owner-supplied secrets.
+  - `Validate release tag and version` — **success** (tag/SemVer/on-main checks
+    passed).
+  - `Test, build and stage signed release` — **failure** at step
+    **`Require updater signing secrets`**; no signed build or release assets were
+    produced in GitHub Actions.
+  - `Publish GitHub Release` — **skipped**.
+- GitHub API at validation time reported **0 releases** for
+  `admin-smkmil/emunshi`. There is therefore **no GitHub Release URL, no remote
+  installer, and no remote SHA-256 list** to report. The tag exists; the release
+  does not. The locally built signed candidate and hashes in section 3 are valid
+  local artifacts, not a substitute for the blocked publish job.
+- Access check: authenticated collaborator `gytech2026` has classic OAuth scopes
+  `repo` and `workflow` and repository `push`/`triage`/`pull` permission, but
+  **not `admin`**. Repository rules also reject direct pushes to `main` ("Changes
+  must be made through a pull request"); the documentation follow-up was therefore
+  sent via PR. The credential cannot add Actions secrets or change protection
+  settings.
+
+### 6.3 Exact owner action to finish publication
+
+The repository owner (`admin-smkmil`, or a collaborator with admin permission) must:
+
+1. Add the two repository Actions secrets under
+   **Settings → Secrets and variables → Actions**:
+   - `TAURI_SIGNING_PRIVATE_KEY` — the contents of the encrypted key generated for
+     this release (local maintainer copy:
+     `C:\Users\LIM GUAN YOU\.emunshi-desktop\signing\emunshi-updater.key`); do not
+     paste it into an issue, chat or commit.
+   - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` — the matching key password from that
+     protected local store.
+   The key must match the Minisign public key already compiled into
+   `src-tauri/tauri.conf.json`; alternatively generate and back up an approved
+   project key and update the public key through a reviewed PR before a new tag.
+   Never regenerate or move the tag to use a different key ad hoc.
+2. Open **Actions → Release → run `50618958789` → Re-run all jobs** (or re-run the
+   workflow for tag `v1.0.0`). The build job should then run signed packaging,
+   staging and independent signature verification, and the publish job should create
+   the GitHub Release.
+3. Confirm the release has all six assets, verify `SHA256SUMS.txt` from the
+   downloaded assets, and perform the installer/SmartScreen/uninstall/manual
+   authentication validation listed in section 5.
+4. Update this report with the actual Release URL and GitHub-built asset hashes.
+
+Until those actions are completed, the correct status is: **source committed and
+pushed; CI green; tag present; locally signed candidate verified; GitHub Release
+blocked on owner signing secrets—not published.**
