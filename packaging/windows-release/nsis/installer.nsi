@@ -464,7 +464,6 @@ Function PageBrandInstallShow
   !insertmacro BrandMoveControl $mui.InstFilesPage.ProgressBar 291 252 429 18
   !insertmacro BrandMoveControl $mui.Button.Next 552 472 86 28
   !insertmacro BrandMoveControl $mui.Button.Cancel 650 472 86 28
-  ShowWindow $mui.Button.Next ${SW_HIDE}
   SendMessage $mui.Button.Cancel ${WM_SETTEXT} 0 "STR:${BRAND_CANCEL_BUTTON}"
 
   ; Reuse the large SMKMIL crest hero on the installation screen.
