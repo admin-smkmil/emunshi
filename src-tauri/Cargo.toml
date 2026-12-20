@@ -1,6 +1,6 @@
 [package]
 name = "emunshi-desktop"
-version = "1.0.0"
+version = "1.0.1"
 description = "Secure Windows desktop gateway to the e-Munshi Digital Ecosystem"
 authors = ["SMK Munshi Ibrahim"]
 edition = "2021"

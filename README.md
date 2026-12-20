@@ -17,16 +17,19 @@
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-> **Release status:** the `v1.0.0` tag passed the CI gates and triggered the Release
-> workflow, but **no GitHub Release has been published yet**. The workflow passed tag
-> validation and stopped at its required updater-signing secret gate; publication
-> needs the repository owner to add the signing secrets and rerun the workflow.
-> The local signed candidate and its checksums were produced and verified outside
-> GitHub Releases. See [docs/TEST_REPORT.md](docs/TEST_REPORT.md) for the exact
-> evidence, asset hashes and remaining owner action; it also distinguishes validated
-> local checks from outstanding Windows 10, installer-prompt and authenticated
-> acceptance testing. Do not expect a downloadable release asset until that owner
-> action is complete.
+> **Release status — 21 December 2026 remediation:** the current stable tag and
+> release history remain **`v1.0.0`** at commit `6164b2e…`; **no GitHub Release has
+> been published**. Branch `release/emergency-pipeline-remediation` prepares
+> candidate **`v1.0.1`** with separate, fail-closed **Minisign updater** and
+> **Windows Authenticode** gates, independent post-signing verification and a
+> protected, explicitly authorised publication job. The candidate is currently
+> **BLOCKED** pending owner/admin provisioning of a CA-issued Authenticode
+> credential, repository variables, a protected `release` environment, an approved
+> new tag, and physical signed-installer QA. An unsigned or self-signed build is
+> never an eligible release. See
+> [reports/release-remediation/FINAL_RELEASE_READINESS_REPORT.md](reports/release-remediation/FINAL_RELEASE_READINESS_REPORT.md)
+> and [OWNER_ACTION_REQUIRED.md](reports/release-remediation/OWNER_ACTION_REQUIRED.md).
+> The v1.0.0 tag is not moved, recreated or reused for the new candidate.
 
 ## Overview
 
@@ -123,13 +126,15 @@ Production downloads are published only as GitHub Release assets:
 
 **<https://github.com/admin-smkmil/emunshi/releases>**
 
-For `v1.0.0`, the expected assets are:
+The `v1.0.0` tag has **no published GitHub Release**. When the remediation
+candidate is approved and a new tag (for example `v1.0.1`) is created by the
+repository owner, the expected assets are:
 
 | Asset | Purpose |
 | --- | --- |
-| `e-Munshi-Desktop-1.0.0-windows-x64-setup.exe` | Per-user NSIS installer with WebView2 bootstrapper; recommended for school deployments |
-| `e-Munshi-Desktop-1.0.0-windows-x64-portable.zip` | Unpacked executable plus notices for controlled offline use; no installer |
-| `e-Munshi-Desktop-1.0.0-windows-x64-setup.exe.sig` | Minisign signature used by the in-app updater |
+| `e-Munshi-Desktop-<version>-windows-x64-setup.exe` | Authenticode-signed per-user NSIS installer with WebView2 bootstrapper; recommended for school deployments |
+| `e-Munshi-Desktop-<version>-windows-x64-portable.zip` | Authenticode-signed executable plus notices for controlled offline use; no installer |
+| `e-Munshi-Desktop-<version>-windows-x64-setup.exe.sig` | Minisign updater signature over the final Authenticode-signed installer |
 | `latest.json` | Updater manifest served from the latest stable GitHub Release |
 | `SHA256SUMS.txt` | SHA-256 checksums for all attached files |
 | `RELEASE_NOTES.md` | Release-specific notes, limitations, instructions and checksums |
@@ -138,21 +143,29 @@ Always compare the downloaded installer or portable ZIP with `SHA256SUMS.txt`
 before running it.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\e-Munshi-Desktop-1.0.0-windows-x64-setup.exe
+Get-FileHash -Algorithm SHA256 .\e-Munshi-Desktop-<version>-windows-x64-setup.exe
 Get-Content .\SHA256SUMS.txt
+Get-AuthenticodeSignature .\e-Munshi-Desktop-<version>-windows-x64-setup.exe |
+  Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
 ```
 
 ## Installation
 
 1. Download the installer and `SHA256SUMS.txt` from the same GitHub Release.
 2. Verify the SHA-256 value in PowerShell as shown above.
-3. Run the installer. The default **current-user** installation does not require
+3. Verify `Get-AuthenticodeSignature` reports `Valid`, a trusted certificate chain,
+   a trusted timestamp and the expected school publisher identity. If it does not,
+   stop and do not run the file.
+4. Run the installer. The default **current-user** installation does not require
    administrator rights and creates Start menu and uninstall entries.
-4. If WebView2 is absent, the embedded Microsoft bootstrapper installs it silently.
-5. Start **e-Munshi Desktop** from the Start menu.
+5. If WebView2 is absent, the embedded Microsoft bootstrapper installs it silently.
+6. Start **e-Munshi Desktop** from the Start menu.
 
-The application is not currently Authenticode-signed. Windows SmartScreen may show
-an "Unknown publisher" warning; confirm the file's hash before choosing to run it.
+Legacy local 1.0.0 candidates were **not Authenticode-signed** and are not eligible
+for the remediated release or installation validation. Never bypass or disable
+SmartScreen or Windows trust protections; if a candidate is unsigned or fails
+publisher verification, stop and report it. Minisign is the updater authenticity
+mechanism and is **not** a substitute for Windows Authenticode publisher identity.
 See [docs/INSTALLATION.md](docs/INSTALLATION.md) for screenshots-free, step-by-step
 setup, upgrade, portable and removal procedures.
 
@@ -197,7 +210,13 @@ proxy, credential or arbitrary-start-URL setting in the desktop shell.
 - The updater public key is committed in `src-tauri/tauri.conf.json`. The matching
   private key is **never committed**.
 - GitHub release builds require repository Actions secrets
-  `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+  `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` for Minisign,
+  and `AUTHENTICODE_PFX_BASE64` and `AUTHENTICODE_PFX_PASSWORD` for Authenticode.
+  Repository variables `AUTHENTICODE_EXPECTED_PUBLISHER`,
+  `AUTHENTICODE_TIMESTAMP_URL` (optional; defaults to DigiCert RFC 3161) and
+  `RELEASE_AUTHORIZATION` (must equal the exact tag only after approval) are also
+  required. The publish job additionally requires a protected `release` environment
+  with required reviewers.
 - `.env.example` documents names only. The desktop client has no runtime `.env`
   loader and no database/OAuth/API secret configuration.
 
@@ -284,34 +303,44 @@ Detailed prerequisites, editor recommendations and inner-loop guidance are in
 ```powershell
 npm ci
 npm run version:check
+npm run release:lint-workflows
+npm run validate
 npm run build:web
 
-# Signed release installer (updater + NSIS)
+# Release candidate signing requires BOTH independent signing systems.
+# Never put these values in source control; use repository Actions secrets in CI.
 $env:TAURI_SIGNING_PRIVATE_KEY = "C:\path\to\emunshi-updater.key"
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "your-local-key-password"
-npx tauri build --bundles nsis
+$env:AUTHENTICODE_PFX_BASE64 = "<base64 of CA-issued code-signing PFX>"
+$env:AUTHENTICODE_PFX_PASSWORD = "<PFX password>"
+$env:AUTHENTICODE_EXPECTED_PUBLISHER = "<expected legal publisher name>"
+$env:AUTHENTICODE_TIMESTAMP_URL = "http://timestamp.digicert.com"
 
-# Stage installer, portable ZIP, updater manifest, checksums and release notes
-npm run release:stage
-```
-
-The NSIS installer and `.sig` file are produced under
-`src-tauri\target\release\bundle\nsis\` unless `CARGO_TARGET_DIR` is set. The
-staging script creates `release\` with final asset names. Never use an unsigned or
-failed build as a production release.
-
-For an unsigned build-verification-only installer:
-
-```powershell
+# The tag workflow builds, Authenticode-signs the binary and installer,
+# Minisign-signs the FINAL installer, stages assets and independently verifies
+# every artifact. A local unsigned build is only a compile check:
 npx tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
 ```
+
+The staged `release\` directory is produced only by
+`scripts/stage-release.ps1` / the tag workflow after **both** signatures verify.
+The script refuses unsigned binaries or installers, missing CA-issued publisher
+identity, missing updater signature files, wrong PE versions and checksum or
+metadata mismatches. Never rename an unsigned build into `release/` or publish it.
+For exact local no-bundle/Authenticode/Minisign steps see
+[reports/release-remediation/RELEASE_WORKFLOW_REMEDIATION.md](reports/release-remediation/RELEASE_WORKFLOW_REMEDIATION.md).
 
 ## Testing instructions
 
 ```powershell
+npm run validate
+npm run check:secrets
+npm run release:lint-workflows
 npm run lint
 npm run typecheck
 npm test
+npm run test:release
+npm run test:release-signatures
 npm run build:web
 npm run test:ui
 npm run version:check
@@ -335,20 +364,40 @@ cargo audit --file src-tauri/Cargo.lock
   external allowlists, settings round-trip/fallback, download guard and diagnostic
   state mapping. One `#[ignore]` test probes live production over TLS; CI runs it
   in the release workflow and maintainers can run it manually.
-- **QA record:** [docs/TEST_REPORT.md](docs/TEST_REPORT.md) records commands,
-  pass/fail counts, environment and what was not tested. Do not treat this README
-  as a claim that a check ran.
+- **Release-gate tests** (`scripts/release/tests/`) prove missing-secret failures,
+  invalid/tampered/unsigned signatures, untrusted/missing Authenticode credentials,
+  incorrect tag/version values, missing assets, bad checksums, bad updater metadata,
+  workflow permissions/approval contract, and Minisign positive/negative probes.
+- **QA records:** [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and
+  [reports/release-remediation/WINDOWS_QA_REPORT.md](reports/release-remediation/WINDOWS_QA_REPORT.md)
+  distinguish actual checks from outstanding physical Windows installation QA. Do
+  not treat this README as a claim that a check ran.
 
 ## GitHub Releases and update mechanism
 
-Releases are driven by pushing a SemVer tag such as `v1.0.0` to `main`.
-`.github/workflows/release.yml` validates that versions agree in
-`package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock`
-and `CHANGELOG.md`; requires the tag to be on `main`; runs quality, UI, Rust and
-live reachability checks; builds and signs the NSIS installer and updater
-artifact; stages the portable ZIP, `latest.json`, notes and checksums; verifies
-the staged checksums; then creates the GitHub Release with least-privilege
-`contents: write` only in the publish job.
+The stable history remains `v1.0.0`; the remediated candidate is `1.0.1` and is not
+tagged or released by this branch. An authorised owner must first merge this PR and
+then create a **new** SemVer tag on `main`; `v1.0.0` is never moved or recreated.
+`.github/workflows/release.yml` then:
+
+1. validates tag/version consistency and that the tag is on `main`;
+2. requires both updater secrets and validates CA-issued Authenticode credential
+   and publisher identity before installing dependencies or building;
+3. runs the full test, audit and signature-test suite, including a cryptographic
+   updater key/password pairing probe against the committed public key;
+4. builds the application binary, Authenticode-signs it, builds the NSIS installer
+   from the signed binary, verifies the binary signature survived bundling, and
+   Authenticode-signs the final installer (SHA-256, RFC 3161 timestamp);
+5. applies the Minisign updater signature only **after** the final Authenticode
+   write, then stages and reverifies every asset, checksum and metadata field;
+6. uploads only the verified candidate artifact. Publication is a separate
+   `release`-environment-gated job requiring explicit owner approval and a
+   repository variable `RELEASE_AUTHORIZATION` equal to the exact tag.
+
+The workflow never substitutes an unsigned or self-signed artifact, never uses
+`continue-on-error`/`|| true` to hide a signing failure, and does not publish merely
+because a build succeeded. Missing signing credentials fail closed with an
+actionable message.
 
 The installed app checks
 `https://github.com/admin-smkmil/emunshi/releases/latest/download/latest.json`.
@@ -357,7 +406,9 @@ embedded public key. Stable releases use the latest endpoint; tags containing a
 prerelease suffix are published as GitHub pre-releases. Development and CI
 verification builds are **not** production releases.
 
-See [docs/RELEASE_PROCESS.md](docs/RELEASE_PROCESS.md) for the complete runbook.
+See [docs/RELEASE_PROCESS.md](docs/RELEASE_PROCESS.md),
+[OWNER_ACTION_REQUIRED.md](reports/release-remediation/OWNER_ACTION_REQUIRED.md) and
+[RELEASE_WORKFLOW_REMEDIATION.md](reports/release-remediation/RELEASE_WORKFLOW_REMEDIATION.md).
 
 ## Security
 
@@ -367,7 +418,11 @@ local files, `javascript:`, `data:` and unknown custom schemes. External browser
 opening is limited to known school/ecosystem destinations. The remote workspace
 has no Tauri IPC capability, the local hub has a restrictive CSP, and no secrets
 or session cookies are committed or embedded. Update authenticity uses Minisign
-signatures; failure to provide signing secrets fails the release workflow.
+signatures, while Windows publisher identity uses CA-issued Authenticode with
+SHA-256 digests and trusted RFC 3161 timestamps. The two signing systems are
+independent and applied in the correct order (Authenticode first; Minisign over the
+final installer bytes). Failure to provide either credential fails the release
+workflow. No self-signed certificate is accepted as a trusted publisher identity.
 
 Read [docs/SECURITY.md](docs/SECURITY.md) for boundaries and
 [docs/SECURITY_ASSESSMENT.md](docs/SECURITY_ASSESSMENT.md) for the desktop security
@@ -379,8 +434,9 @@ assessment. Report vulnerabilities privately according to [SECURITY.md](SECURITY
   **Check connection** or **Diagnostics**. The production host uses InfinityFree's
   browser check; HTTP 200 with that challenge is expected and is completed inside
   the workspace WebView.
-- **"Unknown publisher"** — the installer is not Authenticode-signed in this
-  release. Confirm the SHA-256 against the release before running it.
+- **"Unknown publisher" or invalid Authenticode** — do **not** install or bypass
+  SmartScreen. In the remediated release this should not occur; stop, report the
+  artifact and verify its SHA-256, Authenticode status and release source.
 - **Sign-in appears again** — your server-side session may have expired, or local
   WebView2 data may have been cleared. Sign in again inside the workspace. The
   desktop client does not keep a separate credential store.

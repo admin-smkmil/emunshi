@@ -75,3 +75,11 @@ Do not send personal data with a support or security report. See
 will be recorded in [CHANGELOG.md](CHANGELOG.md) and reflected in a new release.
 
 Last updated: 2026-12-20.
+
+**Release pipeline remediation (candidate 1.0.1):** the emergency changes are
+limited to build, signing, verification, tests and documentation. They add no
+runtime telemetry, network destination, local data store or credential handling to
+the installed desktop application. The new `yaml` package is a development-only
+workflow-validation dependency and is not shipped in the application binary.
+Authenticode and Minisign signing operate only in the release pipeline/CI and on
+the publisher's build outputs; user privacy choices in this notice are unchanged.

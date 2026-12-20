@@ -1,5 +1,11 @@
 # Verification and Test Report — 1.0.0
 
+> **Historical 1.0.0 record.** The 21 December 2026 remediation candidate is
+> `1.0.1`. Its current test, signing and readiness evidence is in
+> [FINAL_RELEASE_READINESS_REPORT.md](../reports/release-remediation/FINAL_RELEASE_READINESS_REPORT.md)
+> and the other reports under `reports/release-remediation/`. The v1.0.0 tag and
+> this historical record remain unchanged.
+
 Validation date: 2026-12-20 (Asia/Singapore)  
 Target: `D:\Storage Space\SMKMIL_Digital\Dekstop_Application_(Github_Contol)\emunshi`  
 Source revision: the initial `v1.0.0` release commit on `main` (see Git history and the

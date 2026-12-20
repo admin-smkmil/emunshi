@@ -1,7 +1,7 @@
 {
   "name": "emunshi-desktop",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Secure Windows desktop gateway to the e-Munshi Digital Ecosystem.",
   "type": "module",
   "engines": {
@@ -14,13 +14,18 @@
     "preview": "vite preview --port 4173 --strictPort",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "validate": "npm run version:check && npm run release:lint-workflows && npm run lint && npm run typecheck && npm test && npm run test:release-signatures && npm run build:web && npm run security:scan",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "test": "vitest run && npm run test:release",
     "test:watch": "vitest",
+    "test:release": "node --test scripts/release/tests/release.test.mjs",
+    "test:release-signatures": "node --test scripts/release/tests/minisign.test.mjs",
     "test:ui": "playwright test",
     "screenshots": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/capture-screenshots.ps1",
     "tauri": "tauri",
     "version:check": "node scripts/verify-version.mjs",
     "security:scan": "node scripts/check-secrets.mjs",
+    "release:lint-workflows": "node scripts/release/validate-workflows.mjs",
     "release:stage": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stage-release.ps1"
   },
   "dependencies": {
@@ -49,6 +54,7 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",
     "vite": "^8.4.4",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   }
 }

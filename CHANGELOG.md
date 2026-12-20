@@ -8,6 +8,44 @@ principles. Release tags use the `vMAJOR.MINOR.PATCH` form.
 
 No unreleased changes are recorded yet.
 
+## [1.0.1] - 2026-12-21
+
+### Added
+
+- Fail-closed Windows Authenticode release controls: CA-issued Code Signing
+  credential validation, SHA-256 signing with RFC 3161 timestamping, publisher
+  identity enforcement, independent signature and certificate-chain verification.
+- Separate, reproducible Minisign updater signing over the final Authenticode-signed
+  installer, with key correspondence checks against the committed public key.
+- Automated negative tests for missing signing credentials, invalid signatures,
+  untrusted certificates, mismatched versions and incorrect checksums, plus
+  release workflow static validation.
+- Release remediation evidence reports and a Windows installation, upgrade,
+  uninstall and reinstallation QA plan.
+
+### Changed
+
+- Release workflow now gates publication on a protected `release` environment
+  approval and an explicit `RELEASE_AUTHORIZATION` matching the exact tag.
+- Release assets are reverified in the publish job before publication; installer,
+  portable executable and updater metadata are checked against the validated version.
+- Application version advanced to 1.0.1 for the remediation release candidate.
+
+### Security
+
+- The release pipeline never skips Authenticode signing and never substitutes a
+  self-signed certificate for a trusted publisher identity.
+- Updater private key/password pairing is proven with a temporary signature probe
+  before the Windows build. Secret values are never printed or committed.
+
+### Known limitations
+
+- A trusted CA-issued Authenticode certificate is not yet provisioned on the build
+  machine or in GitHub Actions; the signed release candidate remains blocked until
+  the repository owner supplies it and approves the release environment.
+- Physical installation, upgrade and uninstallation validation of a trusted signed
+  installer has not been performed.
+
 ## [1.0.0] - 2026-12-20
 
 ### Added

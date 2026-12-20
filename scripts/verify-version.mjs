@@ -7,7 +7,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const rootArgument = process.argv.indexOf("--root");
+const root =
+  rootArgument >= 0 && process.argv[rootArgument + 1]
+    ? path.resolve(process.argv[rootArgument + 1])
+    : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
 const fail = (message) => {
   console.error(`Version check failed: ${message}`);
@@ -22,6 +26,8 @@ const packageLock = JSON.parse(read("package-lock.json"));
 const cargoToml = read("src-tauri/Cargo.toml");
 const cargoLock = read("src-tauri/Cargo.lock");
 const changelog = read("CHANGELOG.md");
+const appSource = read("src/App.tsx");
+const releaseNotesTemplate = read("docs/RELEASE_NOTES_TEMPLATE.md");
 
 const packageSection = cargoToml.match(/\[package\]([\s\S]*?)(?:\r?\n\[|$)/);
 const cargoVersion = packageSection?.[1].match(/^\s*version\s*=\s*"([^"]+)"/m)?.[1];
@@ -30,6 +36,7 @@ const cargoLockBlock = cargoLock
   .find((block) => /^name = "emunshi-desktop"$/m.test(block));
 const cargoLockVersion = cargoLockBlock?.match(/^version = "([^"]+)"/m)?.[1];
 const changelogVersion = changelog.match(/^## \[(\d+\.\d+\.\d+(?:-[^\]]+)?)\]/m)?.[1];
+const appVersion = appSource.match(/^\s*appVersion:\s*"([^"]+)"/m)?.[1];
 
 const found = {
   "package.json": packageJson.version,
@@ -39,6 +46,7 @@ const found = {
   "src-tauri/Cargo.toml": cargoVersion,
   "src-tauri/Cargo.lock": cargoLockVersion,
   "CHANGELOG.md": changelogVersion,
+  "src/App.tsx default appVersion": appVersion,
 };
 const versions = [...new Set(Object.values(found))];
 
@@ -52,6 +60,11 @@ if (versions.length !== 1) {
 const version = packageJson.version;
 if (!semver.test(version)) {
   fail(`"${version}" is not Semantic Versioning (MAJOR.MINOR.PATCH).`);
+}
+for (const placeholder of ["{{VERSION}}", "{{TAG}}", "{{INSTALLER}}", "{{ZIP}}", "{{CHECKSUM_TABLE}}"]) {
+  if (!releaseNotesTemplate.includes(placeholder)) {
+    fail(`docs/RELEASE_NOTES_TEMPLATE.md is missing required placeholder ${placeholder}.`);
+  }
 }
 
 // GitHub sets GITHUB_REF_TYPE to "branch" on push-to-main CI and "tag" for a

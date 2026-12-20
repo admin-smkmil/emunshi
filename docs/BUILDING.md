@@ -1,5 +1,12 @@
 # Building and Packaging
 
+> **Superseded for production releases by the 21 December 2026 remediation.**
+> This document records the historical 1.0.0 local build. Production 1.0.1
+> candidates must also pass the CA-issued Authenticode gates and the protected
+> release approval described in [RELEASE_PROCESS.md](RELEASE_PROCESS.md) and
+> [RELEASE_WORKFLOW_REMEDIATION.md](../reports/release-remediation/RELEASE_WORKFLOW_REMEDIATION.md).
+> Unsigned build-verification outputs are never release assets.
+
 This guide covers a developer or release manager building **e-Munshi Desktop
 1.0.0** on Windows x64. For day-to-day development see [DEVELOPMENT.md](DEVELOPMENT.md).
 

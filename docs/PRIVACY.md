@@ -70,3 +70,12 @@ SMK Munshi Ibrahim and the existing platform. Contact
 This reference is reviewed whenever a storage field, network destination or native
 plugin is added. See [SECURITY.md](SECURITY.md) and
 [SECURITY_ASSESSMENT.md](SECURITY_ASSESSMENT.md).
+
+## Release remediation note (candidate 1.0.1)
+
+The emergency pipeline remediation changes only build, signing, verification and
+documentation files. It does not add an application network destination, telemetry
+event, stored user field or native plugin. `AUTHENTICODE_*` and `TAURI_SIGNING_*`
+credentials are consumed by GitHub Actions / maintainer build tooling, never by the
+installed desktop app. The added `yaml` package is a development-only dependency
+used to validate workflow files and is not bundled into the Windows executable.
