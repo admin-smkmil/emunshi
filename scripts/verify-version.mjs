@@ -54,7 +54,11 @@ if (!semver.test(version)) {
   fail(`"${version}" is not Semantic Versioning (MAJOR.MINOR.PATCH).`);
 }
 
-const tag = process.env.GITHUB_REF_NAME ?? "";
+// GitHub sets GITHUB_REF_TYPE to "branch" on push-to-main CI and "tag" for a
+// release ref. Only a tag ref (or a local staging run that explicitly sets the
+// type) should be compared with the package version.
+const tag =
+  process.env.GITHUB_REF_TYPE === "tag" ? (process.env.GITHUB_REF_NAME ?? "") : "";
 if (tag) {
   if (!tag.startsWith("v") || tag.slice(1) !== version) {
     fail(`Git ref "${tag}" does not match application version v${version}.`);

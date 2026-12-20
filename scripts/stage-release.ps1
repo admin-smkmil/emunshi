@@ -39,6 +39,7 @@ if (-not $Tag) {
 if (-not $env:GITHUB_REF_NAME) {
     $env:GITHUB_REF_NAME = $Tag
 }
+$env:GITHUB_REF_TYPE = "tag"
 
 node scripts/verify-version.mjs
 if ($LASTEXITCODE -ne 0) {
