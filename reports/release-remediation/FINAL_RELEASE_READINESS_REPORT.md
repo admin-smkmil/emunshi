@@ -103,9 +103,24 @@ publisher verification.
 ## 4. Repository delivery and CI
 
 - Dedicated branch: `release/emergency-pipeline-remediation`.
-- Commits, PR number, PR URL and CI outcomes are appended after the branch is
-  pushed and the pull request is opened. This branch has not been merged, no new
-  tag has been created and no GitHub Release has been published.
+- Pull request: **#9** — <https://github.com/admin-smkmil/emunshi/pull/9> — open
+  against `main`; not merged, not tagged and no GitHub Release published.
+- First remediation commit `f1b97570170c79b24d597ff4a30a65a6dfa2b7f9`; PR CI run
+  [`50627978604`](https://github.com/admin-smkmil/emunshi/actions/runs/50627978604)
+  **failed** in the Frontend job at `npm test`: GitHub-hosted `pwsh` 7 exported its
+  `PSModulePath` to Windows PowerShell 5.1 test children, preventing cmdlet
+  autoloading (`Get-FileHash` / `Get-AuthenticodeSignature`). Rust and security
+  jobs passed; Windows build verification was skipped. This was a test-harness
+  environment issue, not a signing-gate assertion.
+- Fixed in commit `4cfc44a89d3dbeeda96a780f39b4aecb7be8432f` (isolate
+  `PSModulePath` for test children; regression reproduced with a polluted module
+  path locally). PR CI run
+  [`50628518136`](https://github.com/admin-smkmil/emunshi/actions/runs/50628518136)
+  on that commit: **SUCCESS** — all four jobs passed (Frontend quality and UI
+  tests; Rust formatting, lint and unit tests; Dependency and secret scanning;
+  Windows release build verification).
+- The final documentation-only report update follows this commit; its CI outcome
+  is recorded on PR #9. It does not alter code, signing or release state.
 - The shared primary worktree's unrelated external branch/edits were not touched;
   all remediation commits are made only from the dedicated worktree.
 

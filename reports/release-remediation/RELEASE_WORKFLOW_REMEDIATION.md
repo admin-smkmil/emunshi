@@ -141,10 +141,24 @@ checks.
 
 ## 4. CI and PR evidence
 
-- PR/branch: to be recorded after push/PR creation in the final readiness report.
-- Local commits and remote CI results are recorded in
-  `FINAL_RELEASE_READINESS_REPORT.md` and the PR description. Do not infer remote
-  success from local tests.
+- Branch `release/emergency-pipeline-remediation` is pushed; PR **#9**
+  (<https://github.com/admin-smkmil/emunshi/pull/9>) is open against `main` and was
+  not merged by the remediation agent.
+- First PR CI run
+  [`50627978604`](https://github.com/admin-smkmil/emunshi/actions/runs/50627978604)
+  failed in the Frontend job at `npm test` because PowerShell 7's inherited
+  `PSModulePath` prevented Windows PowerShell 5.1 child processes from autoloading
+  `Get-FileHash` / `Get-AuthenticodeSignature`. Rust and security jobs passed;
+  Windows build verification was skipped.
+- Fixed by isolating `PSModulePath` in both release test harnesses (commit
+  `4cfc44a89d3dbeeda96a780f39b4aecb7be8432f`), with local reproduction using a
+  deliberately polluted module path. PR CI run
+  [`50628518136`](https://github.com/admin-smkmil/emunshi/actions/runs/50628518136)
+  on that commit: **SUCCESS** — Frontend quality and UI tests, Rust formatting/lint/
+  unit tests, Dependency and secret scanning, and Windows release build verification
+  all passed.
+- A final documentation-only report commit follows; its CI outcome is linked on
+  PR #9. Local tests do not replace remote CI or physical signed-installer QA.
 
 ## 5. Remaining blockers / owner actions
 
