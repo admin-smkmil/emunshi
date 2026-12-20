@@ -1,15 +1,22 @@
 name: Release
 
+# Production publication is NEVER automatic. A tag push does not trigger this
+# workflow. An authorized maintainer must manually dispatch it from main for an
+# existing immutable tag; publication then additionally requires the protected
+# "release" environment approval AND RELEASE_AUTHORIZATION == that exact tag.
 on:
-  push:
-    tags:
-      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing immutable tag to validate, sign and publish (for example v1.0.1)"
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref_name }}
+  group: release-${{ inputs.release_tag }}
   cancel-in-progress: false
 
 env:
@@ -20,6 +27,8 @@ jobs:
   validate:
     name: Validate release tag and version
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
@@ -27,24 +36,42 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: refs/tags/${{ inputs.release_tag }}
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
+      - name: Require manual dispatch from main with a strict tag input
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Release workflow must be manually dispatched from main, not from $GITHUB_REF." >&2
+            exit 1
+          fi
+          if ! printf '%s' "$RELEASE_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "release_tag must be a strict SemVer tag such as v1.0.1." >&2
+            exit 1
+          fi
       - name: Require the tag to be on main
         run: |
           git fetch origin main --no-tags
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
-      - name: Verify SemVer consistency
+      - name: Verify SemVer consistency and tag/version equality
         id: version
+        env:
+          GITHUB_REF_TYPE: tag
+          GITHUB_REF_NAME: ${{ inputs.release_tag }}
         run: node scripts/verify-version.mjs
 
   build:
-    name: Test, build and stage signed release
+    name: Build, sign and independently verify Windows release candidate
     needs: validate
     runs-on: windows-latest
     permissions:
       contents: read
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -58,15 +85,29 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - name: Require updater signing secrets
+
+      # Gate 2: both updater secrets are checked independently and never echoed.
+      - name: "Gate 2a: Require both updater signing secrets"
         shell: pwsh
         env:
-          UPDATER_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-        run: |
-          if ([string]::IsNullOrWhiteSpace($env:UPDATER_KEY)) {
-            throw "TAURI_SIGNING_PRIVATE_KEY is required. Signed releases are never built without it."
-          }
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: ./scripts/release/check-updater-secrets.ps1
+
+      # Gate 3: fail before dependency install / build when Authenticode is unusable.
+      - name: "Gate 3: Validate CA-issued Authenticode credential and publisher identity"
+        shell: pwsh
+        env:
+          AUTHENTICODE_PFX_BASE64: ${{ secrets.AUTHENTICODE_PFX_BASE64 }}
+          AUTHENTICODE_PFX_PASSWORD: ${{ secrets.AUTHENTICODE_PFX_PASSWORD }}
+          AUTHENTICODE_EXPECTED_PUBLISHER: ${{ vars.AUTHENTICODE_EXPECTED_PUBLISHER }}
+          AUTHENTICODE_TIMESTAMP_URL: ${{ vars.AUTHENTICODE_TIMESTAMP_URL }}
+        run: ./scripts/release/validate-authenticode-credential.ps1
+
+      # Gate 4: dependency, quality and security checks.
       - run: npm ci
+      - name: Validate release workflow static contract
+        run: npm run release:lint-workflows
       - run: npm run version:check
       - run: npm run lint
       - run: npm run typecheck
@@ -78,26 +119,82 @@ jobs:
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --manifest-path src-tauri/Cargo.toml
-      - name: Live production reachability probe
-        run: cargo test --manifest-path src-tauri/Cargo.toml live_probe_reaches_production -- --ignored --nocapture
-      - name: Build signed NSIS installer and updater signature
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+      - name: Audit Rust dependencies against RustSec
+        run: cargo audit --file src-tauri/Cargo.lock
+      - name: Signature verification tests (Minisign positive and negative probes)
+        run: npm run test:release-signatures
+      - name: "Gate 2b: Prove updater key/password pairing against committed public key"
+        shell: pwsh
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        shell: pwsh
-        run: npx tauri build --bundles nsis
-      - name: Stage release assets and generate checksums
-        shell: pwsh
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stage-release.ps1
-      - name: Independently verify updater signature against the configured public key
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: ./scripts/release/verify-updater-secret-pairing.ps1 -Version $env:VERSION
+      - name: Live production reachability probe
+        run: cargo test --manifest-path src-tauri/Cargo.toml live_probe_reaches_production -- --ignored --nocapture
+
+      # Gates 5-7: one Tauri invocation avoids rebuilding the signed application
+      # binary. Tauri's custom signCommand hook signs the application binary
+      # BEFORE NSIS embeds it, then signs the final installer. Updating artifacts
+      # stay OFF so no Minisign signature exists yet.
+      - name: "Gates 5-7: Windows build with custom Authenticode signCommand hook"
         shell: pwsh
         env:
+          AUTHENTICODE_PFX_BASE64: ${{ secrets.AUTHENTICODE_PFX_BASE64 }}
+          AUTHENTICODE_PFX_PASSWORD: ${{ secrets.AUTHENTICODE_PFX_PASSWORD }}
+          AUTHENTICODE_EXPECTED_PUBLISHER: ${{ vars.AUTHENTICODE_EXPECTED_PUBLISHER }}
+          AUTHENTICODE_TIMESTAMP_URL: ${{ vars.AUTHENTICODE_TIMESTAMP_URL }}
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: ./scripts/release/build-signed-windows.ps1 -Version $env:VERSION
+
+      - name: "Gate 7e: Independently verify Authenticode on built binary and installer before Minisign"
+        shell: pwsh
+        env:
+          AUTHENTICODE_EXPECTED_PUBLISHER: ${{ vars.AUTHENTICODE_EXPECTED_PUBLISHER }}
           VERSION: ${{ needs.validate.outputs.version }}
         run: |
-          $config = Get-Content -LiteralPath "src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
-          $installer = "release/e-Munshi-Desktop-$env:VERSION-windows-x64-setup.exe"
-          cargo run --manifest-path src-tauri/Cargo.toml --example verify-updater-signature -- $installer "$installer.sig" $config.plugins.updater.pubkey
-      - uses: actions/upload-artifact@v4
+          $binary = "src-tauri/target/release/emunshi-desktop.exe"
+          $installers = @(Get-ChildItem -LiteralPath "src-tauri/target/release/bundle/nsis" -Filter "*setup.exe" -File)
+          if ($installers.Count -ne 1) { throw "Expected exactly one NSIS installer, found $($installers.Count)." }
+          if ($installers[0].Name -notlike "*_$($env:VERSION)_x64-setup.exe") { throw "Installer name does not contain the validated version $($env:VERSION)." }
+          ./scripts/release/verify-authenticode.ps1 -Paths @($binary, $installers[0].FullName) -ExpectedPublisher $env:AUTHENTICODE_EXPECTED_PUBLISHER
+
+      # Gate 8: Minisign is applied LAST over the final installer bytes because
+      # it signs whole-file content. It binds the updater signature to VERSION.
+      - name: "Gate 8: Apply Minisign updater signature over final Authenticode-signed installer"
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          $installers = @(Get-ChildItem -LiteralPath "src-tauri/target/release/bundle/nsis" -Filter "*setup.exe" -File | Sort-Object LastWriteTime -Descending)
+          if ($installers.Count -ne 1) { throw "Expected exactly one NSIS installer, found $($installers.Count)." }
+          ./scripts/release/sign-updater-artifact.ps1 -InstallerPath $installers[0].FullName -Version $env:VERSION
+
+      # Gates 9-11: final assets, SHA-256 manifest and metadata consistency.
+      - name: "Gates 9-11: Stage final assets, generate checksums and verify metadata"
+        shell: pwsh
+        env:
+          AUTHENTICODE_EXPECTED_PUBLISHER: ${{ vars.AUTHENTICODE_EXPECTED_PUBLISHER }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          TAG: ${{ needs.validate.outputs.tag }}
+        run: ./scripts/stage-release.ps1 -Version $env:VERSION -Tag $env:TAG -TargetDir "src-tauri/target" -OutputDir "release"
+
+      # Gate 12: independent verification of the exact staged bytes before upload.
+      - name: "Gate 12: Independent Authenticode, Minisign, checksum and metadata verification"
+        shell: pwsh
+        env:
+          AUTHENTICODE_EXPECTED_PUBLISHER: ${{ vars.AUTHENTICODE_EXPECTED_PUBLISHER }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          TAG: ${{ needs.validate.outputs.tag }}
+        run: ./scripts/release/verify-release-artifacts.ps1 -ReleaseDir release -Version $env:VERSION -Tag $env:TAG -ExpectedPublisher $env:AUTHENTICODE_EXPECTED_PUBLISHER
+
+      # Gate 12 (continued): only fully verified files are uploaded.
+      - name: "Upload verified release candidate artifact"
+        uses: actions/upload-artifact@v4
         with:
           name: release-assets
           path: release/*
@@ -105,32 +202,74 @@ jobs:
           retention-days: 7
 
   publish:
-    name: Publish GitHub Release
+    name: Publish approved GitHub Release
     needs: [validate, build]
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    # Gate 13: configure this environment with required reviewers in repository
+    # settings. A human approval is required before this job starts.
+    environment:
+      name: release
+      url: https://github.com/admin-smkmil/emunshi/releases/tag/${{ needs.validate.outputs.tag }}
     permissions:
       contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      TAG: ${{ needs.validate.outputs.tag }}
-      PRERELEASE: ${{ needs.validate.outputs.prerelease }}
+      actions: read
+    timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
       - uses: actions/download-artifact@v4
         with:
           name: release-assets
           path: release
-      - name: Verify downloaded checksums
-        working-directory: release
-        run: sha256sum -c SHA256SUMS.txt
-      - name: Create GitHub Release and attach verified assets
+
+      - name: "Gate 13: Require explicit owner authorization for this exact tag"
+        shell: pwsh
+        env:
+          RELEASE_AUTHORIZATION: ${{ vars.RELEASE_AUTHORIZATION }}
+          TAG: ${{ needs.validate.outputs.tag }}
         run: |
-          title="e-Munshi Desktop ${TAG} — Stable Release"
-          flags=(--verify-tag --latest --notes-file release/RELEASE_NOTES.md)
-          if [ "${TAG}" = "v1.0.0" ]; then
-            title="e-Munshi Desktop ${TAG} — Initial Stable Release"
-          fi
-          if [ "${PRERELEASE}" = "true" ]; then
-            title="e-Munshi Desktop ${TAG} — Pre-release"
-            flags=(--verify-tag --prerelease --notes-file release/RELEASE_NOTES.md)
-          fi
-          gh release create "${TAG}" release/* --title "${title}" "${flags[@]}"
+          if ([string]::IsNullOrWhiteSpace($env:RELEASE_AUTHORIZATION) -or $env:RELEASE_AUTHORIZATION.Trim() -ne $env:TAG) {
+            throw "Publishing $env:TAG is not authorized. Set repository variable RELEASE_AUTHORIZATION to exactly $env:TAG only when this release is approved for publication."
+          }
+          Write-Host "RELEASE_AUTHORIZATION matches $env:TAG. The protected 'release' environment approval is still required."
+
+      # Re-verify the downloaded bytes; a publish job never trusts artifact names alone.
+      - name: Re-verify downloaded Authenticode signatures, Minisign signature, metadata and checksums
+        shell: pwsh
+        env:
+          AUTHENTICODE_EXPECTED_PUBLISHER: ${{ vars.AUTHENTICODE_EXPECTED_PUBLISHER }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          TAG: ${{ needs.validate.outputs.tag }}
+        run: ./scripts/release/verify-release-artifacts.ps1 -ReleaseDir release -Version $env:VERSION -Tag $env:TAG -ExpectedPublisher $env:AUTHENTICODE_EXPECTED_PUBLISHER
+
+      - name: "Gate 14: Publish GitHub Release with verified assets"
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.validate.outputs.tag }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          PRERELEASE: ${{ needs.validate.outputs.prerelease }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $installer = "e-Munshi-Desktop-$env:VERSION-windows-x64-setup.exe"
+          $assets = @(
+            "release/$installer",
+            "release/$installer.sig",
+            "release/e-Munshi-Desktop-$env:VERSION-windows-x64-portable.zip",
+            "release/latest.json",
+            "release/RELEASE_NOTES.md",
+            "release/SHA256SUMS.txt"
+          )
+          foreach ($asset in $assets) { if (-not (Test-Path -LiteralPath $asset -PathType Leaf)) { throw "Verified release asset is missing: $asset" } }
+          $title = "e-Munshi Desktop $($env:TAG) - Stable Release"
+          $flags = @("--verify-tag", "--latest", "--notes-file", "release/RELEASE_NOTES.md")
+          if ($env:PRERELEASE -eq "true") {
+            $title = "e-Munshi Desktop $($env:TAG) - Pre-release"
+            $flags = @("--verify-tag", "--prerelease", "--notes-file", "release/RELEASE_NOTES.md")
+          }
+          & gh release create $env:TAG @assets --title $title @flags
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed with exit code $LASTEXITCODE." }
