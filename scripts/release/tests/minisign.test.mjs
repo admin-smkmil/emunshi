@@ -23,6 +23,8 @@ const cargoExe = fs.existsSync(path.join(cargoBin, "cargo.exe")) ? path.join(car
 const baseEnv = (extra = {}) => {
   const env = { ...process.env };
   for (const name of ["TAURI_SIGNING_PRIVATE_KEY", "TAURI_SIGNING_PRIVATE_KEY_PASSWORD"]) delete env[name];
+  // Do not leak a PowerShell 7 module path into Windows PowerShell 5.1 scripts.
+  delete env.PSModulePath;
   const currentPath = env.PATH ?? env.Path ?? "";
   delete env.Path;
   env.PATH = `${path.dirname(process.execPath)}${path.delimiter}${cargoBin}${path.delimiter}${currentPath}`;

@@ -23,6 +23,11 @@ const cleanEnv = (extra = {}) => {
     "AUTHENTICODE_PFX_BASE64", "AUTHENTICODE_PFX_PASSWORD", "AUTHENTICODE_EXPECTED_PUBLISHER",
     "AUTHENTICODE_TIMESTAMP_URL", "GITHUB_REF_TYPE", "GITHUB_REF_NAME", "GITHUB_OUTPUT", "RELEASE_AUTHORIZATION",
   ]) delete env[name];
+  // GitHub-hosted runners run npm test under PowerShell 7, whose PSModulePath
+  // points at PS7 modules. A Windows PowerShell 5.1 child then fails to
+  // autoload Get-FileHash/Get-AuthenticodeSignature. Let the child construct
+  // its own default module path instead of inheriting the incompatible one.
+  delete env.PSModulePath;
   return { ...env, ...extra };
 };
 const combined = (result) => `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
