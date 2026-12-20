@@ -43,7 +43,7 @@ from `assets/branding/app-icon.png` by
 [`scripts/windows-release/generate-installer-branding.ps1`](../scripts/windows-release/generate-installer-branding.ps1):
 
 - NSIS header/uninstaller header `src-tauri/branding/nsis-header.bmp` (150×57)
-- NSIS DPI-native SMKMIL hero/finish sidebar `src-tauri/branding/nsis-sidebar.bmp` (312×560 pixels matching the 125%-scaled 250×448 logical control, so no blurry GDI upscale on the release host; crest and typography rendered at native size)
+- NSIS DPI-native SMKMIL welcome/finish sidebar `src-tauri/branding/nsis-sidebar.bmp` (205×392 pixels matching the 125%-scaled 164×314 logical sidebar; default MUI pages and flow remain unchanged)
 - WiX MSI banner `src-tauri/branding/wix-banner.bmp` (493×58)
 - WiX MSI dialog `src-tauri/branding/wix-dialog.bmp` (493×312)
 
@@ -53,35 +53,6 @@ validation. The MSI's Explorer file-association icon remains the standard Window
 Installer icon; its wizard banner/dialog and the installed application's
 Add/Remove Programs icon use SMKMIL branding. Regenerate with
 `npm run branding:windows:installer`, review the four BMPs, then rebuild NSIS/MSI.
-
-### Custom NSIS installer front-end (professional English)
-
-[`packaging/windows-release/nsis/installer.nsi`](../packaging/windows-release/nsis/installer.nsi) is a custom
-Tauri 2.13.1-compatible NSIS template (derived from the upstream MIT/Apache-2.0
-Tauri NSIS template) that preserves all Tauri install/update/uninstall/silent-mode
-logic while replacing the default first impression:
-
-- Enlarged, centred 760×540 installer window with a 250×448 SMKMIL crest hero
-  sidebar and spacious content column.
-- Purpose-designed English welcome front-end: **Welcome to e-Munshi Desktop**,
-  SMK MUNSHI IBRAHIM identity, concise product/version/support facts, a primary
-  **Install now** button, Cancel, and a working **Change install location...**
-  folder picker (default per-user `%LOCALAPPDATA%\e-Munshi Desktop`, no admin
-  rights).
-- The actual Tauri installation runs behind a clean branded progress page (the
-  technical file log and "Show details" button are hidden), followed by a branded
-  **You're all set!** finish page with desktop-shortcut and **Launch e-Munshi
-  Desktop now** options.
-- Professional English copy only; no Chinese UI text. Strings live in
-  [`packaging/windows-release/nsis/brand-strings.nsh`](../packaging/windows-release/nsis/brand-strings.nsh)
-  (ASCII/UTF-8 without BOM, included with `!include /CHARSET=UTF8`). The main
-  template is ASCII without a BOM because Tauri passes it through to makensis.
-- Explicit fonts/spacing fitted to the enlarged window at 100%, 125% and higher
-  display scaling. Layout was visually inspected on the rendered welcome page.
-
-`verify-release.ps1` and `test:windows-release` also verify the custom template is
-configured/present, contains the welcome/location-picker/progress/finish markers,
-and its committed copy is English-only.
 
 ## Tauri configuration and build
 
@@ -181,8 +152,7 @@ publication. No release has been published by this preparation work.
 - **NSIS:** PE/MZ file, PE version matches 1.0.1, 7-Zip structural/NSIS
   recognition, signing status recorded. The actual installer EXE icon is extracted
   and compared against the SMKMIL crest (mean absolute RGB difference threshold),
-  all four SMKMIL installer BMP assets are checked for presence/dimensions, and the
-  custom English welcome/location-picker/progress/finish template is checked.
+  and all four SMKMIL installer BMP assets are checked for presence/dimensions.
 - **Portable ZIP:** exact six-entry inventory (exe, README, license/notice/
   third-party/readme), extraction, x64 PE, PE version 1.0.1, executable hash
   equals source binary, README version/no placeholders, launch smoke test

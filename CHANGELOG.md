@@ -56,13 +56,9 @@ No unreleased changes are recorded yet.
   uninstaller, branded NSIS header/sidebar bitmaps and WiX MSI banner/dialog
   artwork generated from the official crest; validation extracts the actual NSIS
   installer icon and fails if it regresses to the default NSIS icon.
-- Custom professional-English NSIS installer front-end in an enlarged 760×540
-  window: SMKMIL crest hero sidebar, primary **Install now** button,
-  **Change install location...** picker, clean branded progress page without the
-  developer log, and branded finish page with desktop-shortcut and launch actions.
-- DPI-native SMKMIL crest/sidebar artwork (312×560 pixels matching the 125%-scaled
-  250×448 control) so the hero school crest and typography are crisp without
-  blurry GDI upscaling on the release host.
+- DPI-native SMKMIL NSIS sidebar artwork (205×392 pixels for the default 164×314
+  logical sidebar) so the crest stays crisp at 125% Windows display scaling while
+  keeping the default NSIS installer pages and flow intact.
 - Manual-only `Windows Release (EXE, MSI, Portable ZIP, Store MSIX)` workflow with
   pinned Store artifact provenance, protected `release` environment publication
   gate and no tag-triggered duplicate release race.
