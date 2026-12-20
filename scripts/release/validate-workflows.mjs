@@ -64,9 +64,6 @@ function findStep(steps, needle, label) {
   check(index >= 0, `missing required step: ${label}`);
   return index;
 }
-function indexIn(steps, needle) {
-  return steps.findIndex((step) => stepText(step).includes(needle));
-}
 function assertOrder(steps, sequence, named) {
   let previous = -1;
   for (let i = 0; i < named.length; i += 1) {
