@@ -29,6 +29,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      - run: npm run release:lint-workflows
       - run: npm run version:check
       - run: npm run lint
       - run: npm run typecheck
@@ -68,6 +69,8 @@ jobs:
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Minisign signature verification tests (disposable key; no release secrets)
+        run: npm run test:release-signatures
 
   security:
     name: Dependency and secret scanning

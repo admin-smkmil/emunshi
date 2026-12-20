@@ -48,12 +48,32 @@ Add these **repository Actions secrets**:
 
 | Secret | Required | Content |
 | --- | --- | --- |
-| `TAURI_SIGNING_PRIVATE_KEY` | Yes | Encrypted Minisign private key contents (or a path supported by Tauri in the controlled runner) |
+| `TAURI_SIGNING_PRIVATE_KEY` | Yes | Encrypted Minisign private key contents (literal key string) |
 | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Yes for the project key | Password protecting that private key |
+| `AUTHENTICODE_PFX_BASE64` | Yes | Base64 of a CA-issued Code Signing PFX/P12 with private key and trusted chain |
+| `AUTHENTICODE_PFX_PASSWORD` | Yes | Password protecting that PFX |
 
-`release.yml` explicitly fails at "Require updater signing secrets" when the key
-secret is missing. CI verification builds override `createUpdaterArtifacts` to
-false and are never published.
+Non-secret repository configuration for signing and publication gates:
+
+| Name | Kind | Purpose |
+| --- | --- | --- |
+| `AUTHENTICODE_EXPECTED_PUBLISHER` | Variable | Required subject fragment the signer certificate must contain; use the legal publisher name on the CA-issued certificate |
+| `AUTHENTICODE_TIMESTAMP_URL` | Variable | Optional RFC 3161 timestamp URL (defaults to `http://timestamp.digicert.com`) |
+| `RELEASE_AUTHORIZATION` | Variable | Must equal the exact tag being published (for example `v1.0.1`) |
+| `release` | Environment | Protected deployment environment with required reviewers; the publish job cannot start without approval |
+
+Both updater secrets are checked independently. A temporary signing probe proves
+the key/password pair decrypts and verifies against the committed public key.
+Authenticode credentials are validated before dependency installation and any
+Windows build. Missing, malformed, untrusted, expired or wrong-publisher
+credentials fail closed; Authenticode is never silently skipped. CI verification
+builds override `createUpdaterArtifacts` to false and are never published.
+
+The Windows candidate is built once with Tauri's custom `signCommand` hook so the
+application binary is Authenticode-signed before the installer embeds it and the
+installer is signed before Minisign is applied over the final bytes. Publication
+requires a successful build, repository variable authorization for the exact tag,
+protected environment approval and re-verification of downloaded artifacts.
 
 The updater public key in `src-tauri/tauri.conf.json` must correspond to the
 private key. If the public/secret pair does not match, updater installation fails

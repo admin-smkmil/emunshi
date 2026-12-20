@@ -8,7 +8,7 @@ src-tauri/target/
 .env
 .env.local
 .env.*.local
-release/
+/release/
 artifacts/
 
 # Test and tool reports

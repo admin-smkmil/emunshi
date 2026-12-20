@@ -30,7 +30,7 @@ import { OverviewPage } from "./pages/OverviewPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 const FALLBACK_INFO: DesktopInfo = {
-  appVersion: "1.0.0",
+  appVersion: "1.0.1",
   tauriVersion: "Unavailable",
   os: "Windows",
   arch: "x64",

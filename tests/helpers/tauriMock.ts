@@ -67,7 +67,7 @@ export function installTauriMock(scenario: TauriMockScenario): void {
         }
         return {
           rid: 1,
-          currentVersion: "1.0.0",
+          currentVersion: "1.0.1",
           version: scenario.updateVersion,
           date: checkedAt,
           body: "Security and reliability improvements for the desktop workspace.",
@@ -79,7 +79,7 @@ export function installTauriMock(scenario: TauriMockScenario): void {
       }
       if (command === "get_desktop_info") {
         return {
-          appVersion: "1.0.0",
+          appVersion: "1.0.1",
           tauriVersion: "2.13.1",
           os: "Windows",
           arch: "x64",
