@@ -72,28 +72,29 @@ try {
     Draw-LeftText $header.Graphics "e-Munshi Desktop" $fontSub $brushSlate 58 33
     Save-BrandBitmap $header (Join-Path $out "nsis-header.bmp")
 
-    # NSIS MUI welcome/finish sidebar (164x314): navy gradient with crest.
-    $script:lastWidth = 164; $script:lastHeight = 314
-    $sidebar = New-Canvas 164 314 $deepNavy
-    $gradient = New-Object Drawing.Drawing2D.LinearGradientBrush((New-Object Drawing.Rectangle(0, 0, 164, 314)), $deepNavy, $midNavy, [single]90)
-    $sidebar.Graphics.FillRectangle($gradient, 0, 0, 164, 314)
+    # NSIS MUI welcome/finish sidebar (250x448): enlarged hero crest for the
+    # custom wider welcome page; MUI's finish page scales the same artwork.
+    $script:lastWidth = 250; $script:lastHeight = 448
+    $sidebar = New-Canvas 250 448 $deepNavy
+    $gradient = New-Object Drawing.Drawing2D.LinearGradientBrush((New-Object Drawing.Rectangle(0, 0, 250, 448)), $deepNavy, $midNavy, [single]90)
+    $sidebar.Graphics.FillRectangle($gradient, 0, 0, 250, 448)
     $gradient.Dispose()
-    $sidebar.Graphics.FillRectangle((New-Object Drawing.SolidBrush($gold)), 0, 0, 164, 4)
-    $sidebar.Graphics.FillRectangle((New-Object Drawing.SolidBrush($gold)), 161, 0, 3, 314)
-    $sidebar.Graphics.DrawImage($source, 23, 22, 118, 118)
-    $fontSideSchool = New-BrandFont 14 ([Drawing.FontStyle]::Bold)
-    $fontSideApp = New-BrandFont 13 ([Drawing.FontStyle]::Bold)
-    $fontSideSmall = New-BrandFont 9 ([Drawing.FontStyle]::Regular)
-    $fontSideMotto = New-BrandFont 10 ([Drawing.FontStyle]::Bold)
+    $sidebar.Graphics.FillRectangle((New-Object Drawing.SolidBrush($gold)), 0, 0, 250, 5)
+    $sidebar.Graphics.FillRectangle((New-Object Drawing.SolidBrush($gold)), 246, 0, 4, 448)
+    $sidebar.Graphics.DrawImage($source, 34, 28, 182, 182)
+    $fontSideSchool = New-BrandFont 20 ([Drawing.FontStyle]::Bold)
+    $fontSideApp = New-BrandFont 18 ([Drawing.FontStyle]::Bold)
+    $fontSideSmall = New-BrandFont 12 ([Drawing.FontStyle]::Regular)
+    $fontSideMotto = New-BrandFont 13 ([Drawing.FontStyle]::Bold)
     $brushWhite = New-Object Drawing.SolidBrush($white)
     $brushGold = New-Object Drawing.SolidBrush($gold)
     $brushPale = New-Object Drawing.SolidBrush($pale)
-    Draw-CenteredText $sidebar.Graphics "SMK MUNSHI" $fontSideSchool $brushWhite 154 164
-    Draw-CenteredText $sidebar.Graphics "IBRAHIM" $fontSideSchool $brushWhite 172 164
-    $sidebar.Graphics.DrawLine((New-Object Drawing.Pen($gold, 2)), 42, 201, 122, 201)
-    Draw-CenteredText $sidebar.Graphics "e-Munshi Desktop" $fontSideApp $brushGold 209 164
-    Draw-CenteredText $sidebar.Graphics "Version 1.0.1  |  Windows x64" $fontSideSmall $brushPale 235 164
-    Draw-CenteredText $sidebar.Graphics "MAJU DAN JAYA" $fontSideMotto $brushGold 282 164
+    Draw-CenteredText $sidebar.Graphics "SMK MUNSHI" $fontSideSchool $brushWhite 226 250
+    Draw-CenteredText $sidebar.Graphics "IBRAHIM" $fontSideSchool $brushWhite 252 250
+    $sidebar.Graphics.DrawLine((New-Object Drawing.Pen($gold, 2)), 61, 292, 189, 292)
+    Draw-CenteredText $sidebar.Graphics "e-Munshi Desktop" $fontSideApp $brushGold 306 250
+    Draw-CenteredText $sidebar.Graphics "Version 1.0.1  |  Windows x64" $fontSideSmall $brushPale 341 250
+    Draw-CenteredText $sidebar.Graphics "MAJU DAN JAYA" $fontSideMotto $brushGold 406 250
     Save-BrandBitmap $sidebar (Join-Path $out "nsis-sidebar.bmp")
 
     # WiX MSI welcome/exit banner (493x58): crest + school/app identity.

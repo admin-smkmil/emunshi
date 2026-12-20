@@ -58,6 +58,7 @@
         "silent": true
       },
       "nsis": {
+        "template": "../packaging/windows-release/nsis/installer.nsi",
         "installMode": "currentUser",
         "languages": ["English"],
         "displayLanguageSelector": false,

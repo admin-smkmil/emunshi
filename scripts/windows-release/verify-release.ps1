@@ -170,7 +170,7 @@ try {
     Add-Check "NSIS installer EXE icon matches the SMKMIL crest app icon (not default NSIS)" ($nsisIconDiff -le 25.0) "mean absolute RGB difference=$nsisIconDiff (expected <=25; default NSIS icon fails)"
     $brandingAssets = @(
         @{ Relative = 'src-tauri\branding\nsis-header.bmp'; Width = 150; Height = 57; Purpose = 'NSIS header / uninstaller header' },
-        @{ Relative = 'src-tauri\branding\nsis-sidebar.bmp'; Width = 164; Height = 314; Purpose = 'NSIS welcome and finish sidebar' },
+        @{ Relative = 'src-tauri\branding\nsis-sidebar.bmp'; Width = 250; Height = 448; Purpose = 'NSIS enlarged welcome hero and finish sidebar' },
         @{ Relative = 'src-tauri\branding\wix-banner.bmp'; Width = 493; Height = 58; Purpose = 'WiX MSI banner' },
         @{ Relative = 'src-tauri\branding\wix-dialog.bmp'; Width = 493; Height = 312; Purpose = 'WiX MSI dialog graphic' }
     )
@@ -187,6 +187,26 @@ try {
             catch { $brandDetail = $_.Exception.Message }
         }
         Add-Check "SMKMIL installer branding asset present: $($brandAsset.Purpose)" $brandOk $brandDetail
+    }
+    $customTemplatePath = Join-Path $root 'packaging\windows-release\nsis\installer.nsi'
+    $brandStringsPath = Join-Path $root 'packaging\windows-release\nsis\brand-strings.nsh'
+    $customTemplateOk = (Test-Path -LiteralPath $customTemplatePath -PathType Leaf) -and (Test-Path -LiteralPath $brandStringsPath -PathType Leaf) -and ([string]$tauriConfig.bundle.windows.nsis.template -eq '../packaging/windows-release/nsis/installer.nsi')
+    Add-Check "Custom SMKMIL NSIS front-end template is configured and present" $customTemplateOk "template=$($tauriConfig.bundle.windows.nsis.template)"
+    if ($customTemplateOk) {
+        $customTemplateText = Get-Content -LiteralPath $customTemplatePath -Raw -Encoding UTF8
+        $brandStringsText = Get-Content -LiteralPath $brandStringsPath -Raw -Encoding UTF8
+        $frontUiMarkersOk = $true
+        foreach ($marker in @('PageBrandWelcomeShow', 'PageBrandInstallShow', 'PageBrandFinishShow', 'PageBrandChooseDir', 'NSD_CreateLink', 'CreateWindowExW')) {
+            if (-not $customTemplateText.Contains($marker)) { $frontUiMarkersOk = $false }
+        }
+        Add-Check "Custom NSIS front-end implements welcome, install-location picker, clean progress and finish pages" $frontUiMarkersOk "welcome + change-location + progress + finish markers"
+        $frontUiEnglishOk = ($customTemplateText -notmatch '[\u3400-\u9fff]') -and ($brandStringsText -notmatch '[\u3400-\u9fff]')
+        Add-Check "Custom NSIS front-end copy is professional English (no Chinese strings)" $frontUiEnglishOk "template and brand-strings.nsh scanned"
+        $frontUiCopyOk = $true
+        foreach ($copy in @('Welcome to e-Munshi Desktop', 'SMK MUNSHI IBRAHIM', 'Install now', 'Change install location...', 'Installing e-Munshi Desktop', 'Installation complete', "You're all set!", 'Launch e-Munshi Desktop now', 'Finish')) {
+            if (-not $brandStringsText.Contains($copy)) { $frontUiCopyOk = $false; break }
+        }
+        Add-Check "Custom NSIS front-end includes required English welcome/progress/finish copy" $frontUiCopyOk "English copy verified against committed brand strings"
     }
 
     # Portable ZIP checks and launch smoke test.
@@ -309,7 +329,7 @@ try {
         checks = $script:checks
         failures = $script:failures
         signing = $signing
-        nsis = [ordered]@{ file = [IO.Path]::GetFileName($nsis); sizeBytes = (Get-Item -LiteralPath $nsis).Length; sha256 = (Get-Sha256 $nsis); machine = $nsisMachine; fileVersion = $nsisVersion.FileVersion; productVersion = $nsisVersion.ProductVersion; installerIconMeanAbsoluteRgbDifference = $nsisIconDiff; installerIconExpected = "SMKMIL crest from src-tauri/icons/icon.ico"; brandingAssets = $brandingAssets; installationTest = "NOT TESTED" }
+        nsis = [ordered]@{ file = [IO.Path]::GetFileName($nsis); sizeBytes = (Get-Item -LiteralPath $nsis).Length; sha256 = (Get-Sha256 $nsis); machine = $nsisMachine; fileVersion = $nsisVersion.FileVersion; productVersion = $nsisVersion.ProductVersion; installerIconMeanAbsoluteRgbDifference = $nsisIconDiff; installerIconExpected = "SMKMIL crest from src-tauri/icons/icon.ico"; brandingAssets = $brandingAssets; customFrontEnd = "Professional English SMKMIL welcome hero + change install location + clean progress + branded finish"; installationTest = "NOT TESTED" }
         portable = [ordered]@{ file = [IO.Path]::GetFileName($zip); sizeBytes = (Get-Item -LiteralPath $zip).Length; sha256 = (Get-Sha256 $zip); entries = $entryNames; launchSmoke = $launchSmoke; executableSha256 = if (Test-Path -LiteralPath $portableExe) { Get-Sha256 $portableExe } else { "" } }
         msi = [ordered]@{ file = [IO.Path]::GetFileName($msi); sizeBytes = (Get-Item -LiteralPath $msi).Length; sha256 = (Get-Sha256 $msi); properties = $msiProps; administrativeExtraction = if ($msiProc.ExitCode -eq 0) { "passed" } else { "failed" }; extractedExecutableSha256 = $msiExecutableSha256; extractedExecutableMachine = $msiExecutableMachine; extractedExecutableFileVersion = $msiExecutableVersion; installationTest = "NOT TESTED" }
         storeMsix = [ordered]@{ file = [IO.Path]::GetFileName($store); sizeBytes = (Get-Item -LiteralPath $store).Length; sha256 = $storeHash; provenanceRunId = [int64]$config.storeArtifact.workflowRunId; validation = if ($LASTEXITCODE -eq 0) { "passed" } else { "failed" } }

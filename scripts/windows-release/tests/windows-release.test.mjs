@@ -76,6 +76,7 @@ test("NSIS installer and WiX MSI UI use SMKMIL crest branding (installer EXE ico
   assert.equal(tauri.bundle.windows.nsis.headerImage, "branding/nsis-header.bmp");
   assert.equal(tauri.bundle.windows.nsis.sidebarImage, "branding/nsis-sidebar.bmp");
   assert.equal(tauri.bundle.windows.nsis.uninstallerHeaderImage, "branding/nsis-header.bmp");
+  assert.equal(tauri.bundle.windows.nsis.template, "../packaging/windows-release/nsis/installer.nsi");
   assert.equal(tauri.bundle.windows.wix.bannerPath, "branding/wix-banner.bmp");
   assert.equal(tauri.bundle.windows.wix.dialogImagePath, "branding/wix-dialog.bmp");
   assert.ok(fs.statSync(path.join(root, "src-tauri", "icons", "icon.ico")).size > 1000);
@@ -85,13 +86,33 @@ test("NSIS installer and WiX MSI UI use SMKMIL crest branding (installer EXE ico
     return { width: b.readInt32LE(18), height: Math.abs(b.readInt32LE(22)), bits: b.readUInt16LE(28) };
   };
   assert.deepEqual(bmpDimensions("branding/nsis-header.bmp"), { width: 150, height: 57, bits: 24 });
-  assert.deepEqual(bmpDimensions("branding/nsis-sidebar.bmp"), { width: 164, height: 314, bits: 24 });
+  assert.deepEqual(bmpDimensions("branding/nsis-sidebar.bmp"), { width: 250, height: 448, bits: 24 });
   assert.deepEqual(bmpDimensions("branding/wix-banner.bmp"), { width: 493, height: 58, bits: 24 });
   assert.deepEqual(bmpDimensions("branding/wix-dialog.bmp"), { width: 493, height: 312, bits: 24 });
   const generator = readText("scripts/windows-release/generate-installer-branding.ps1");
   assert.match(generator, /app-icon\.png/);
   assert.match(generator, /SMK MUNSHI IBRAHIM/);
   assert.match(pkg.scripts["branding:windows:installer"], /generate-installer-branding\.ps1/);
+});
+
+test("custom NSIS front-end is professional English with a branded welcome, progress and finish flow", () => {
+  const templatePath = "packaging/windows-release/nsis/installer.nsi";
+  const stringsPath = "packaging/windows-release/nsis/brand-strings.nsh";
+  const template = readText(templatePath);
+  const strings = readText(stringsPath);
+  assert.ok(!/[\u3400-\u9fff]/.test(template), "custom NSIS template must not contain Chinese text");
+  assert.ok(!/[\u3400-\u9fff]/.test(strings), "installer UI strings must be English-only");
+  const templateBytes = fs.readFileSync(path.join(root, templatePath));
+  assert.ok(!(templateBytes[0] === 0xef && templateBytes[1] === 0xbb && templateBytes[2] === 0xbf), "template must not start with a UTF-8 BOM");
+  assert.ok(templateBytes.toString("utf8").includes("Target {{installer_target}}"), "template must retain the Tauri installer target placeholder");
+  for (const marker of ["PageBrandWelcomeShow", "PageBrandInstallShow", "PageBrandFinishShow", "MUI_PAGE_WELCOME", "MUI_PAGE_INSTFILES", "MUI_PAGE_FINISH", "NSD_CreateLink", "PageBrandChooseDir", "CreateWindowExW", "0x5000000E"]) {
+    assert.ok(template.includes(marker), `custom NSIS template missing ${marker}`);
+  }
+  for (const text of ["Welcome to e-Munshi Desktop", "Official App", "Install now", "Change install location...", "Installing e-Munshi Desktop", "Installation complete", "You're all set!", "Launch e-Munshi Desktop now", "Finish"]) {
+    assert.ok(strings.includes(text), `professional English installer copy missing: ${text}`);
+  }
+  assert.ok(!strings.includes("PatientSim"));
+  assert.match(strings, /SMK MUNSHI IBRAHIM/);
 });
 
 test("release notes and portable instructions name every asset and disclose unsigned direct packages and Store status", () => {
