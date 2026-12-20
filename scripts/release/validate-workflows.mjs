@@ -36,7 +36,9 @@ check(Object.keys(workflow?.on ?? {}).join(",") === "push", "release workflow mu
 check(JSON.stringify(workflow?.permissions) === JSON.stringify({ contents: "read" }), "top-level release permissions must be contents: read");
 check(JSON.stringify(jobs.validate?.permissions) === JSON.stringify({ contents: "read" }), "validate job must be read-only");
 check(JSON.stringify(jobs.build?.permissions) === JSON.stringify({ contents: "read" }), "build job must be read-only");
-check(JSON.stringify(jobs.publish?.permissions) === JSON.stringify({ contents: "write" }), "only the publish job may have contents: write");
+check(jobs.publish?.permissions?.contents === "write" && jobs.publish?.permissions?.actions === "read" &&
+  Object.keys(jobs.publish?.permissions ?? {}).sort().join(",") === "actions,contents",
+  "publish job must have only contents: write and actions: read");
 check(jobs.build?.needs === "validate", "build must depend on validate");
 check(Array.isArray(jobs.publish?.needs) && jobs.publish.needs.includes("validate") && jobs.publish.needs.includes("build"),
   "publish must depend on both validate and build");
