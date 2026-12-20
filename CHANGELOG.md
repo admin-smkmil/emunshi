@@ -20,13 +20,19 @@ No unreleased changes are recorded yet.
 - Automated negative tests for missing signing credentials, invalid signatures,
   untrusted certificates, mismatched versions and incorrect checksums, plus
   release workflow static validation.
+- Manually triggered, read-only preflight candidate workflow that builds an
+  explicitly labeled `UNSIGNED-CANDIDATE`, signs/verifies the updater artifact,
+  checks checksums and metadata, uploads internal Actions artifacts only and has
+  no GitHub Release publication path.
 - Release remediation evidence reports and a Windows installation, upgrade,
   uninstall and reinstallation QA plan.
 
 ### Changed
 
-- Release workflow now gates publication on a protected `release` environment
-  approval and an explicit `RELEASE_AUTHORIZATION` matching the exact tag.
+- Production Release is no longer triggered by pushing a `v*` tag. It requires
+  manual `workflow_dispatch` from `main` with an exact immutable `release_tag`,
+  protected `release` environment approval and `RELEASE_AUTHORIZATION` matching
+  that exact tag.
 - Release assets are reverified in the publish job before publication; installer,
   portable executable and updater metadata are checked against the validated version.
 - Application version advanced to 1.0.1 for the remediation release candidate.

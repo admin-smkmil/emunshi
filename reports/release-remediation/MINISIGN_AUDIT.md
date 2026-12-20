@@ -133,13 +133,24 @@ Automated evidence:
 - The metadata negative tests rejected a mismatched `latest.json` version or tag,
   a mismatched manifest signature, and a modified installer causing a checksum
   mismatch.
-- `npm run security:scan` passed across 115 text files after the new scripts and reports were
+- `npm run security:scan` passed across 121 text files after the new scripts and reports were
   added; no private key/password appears in tracked text.
+
+Local unsigned preflight evidence: `sign-updater-artifact.ps1 -Version 1.0.1`
+successfully produced a 448-byte Minisign signature over the real final unsigned
+installer using the existing protected project key/password, and
+`verify-unsigned-candidate.ps1` ran the independent Rust verifier against the
+committed public key successfully. The non-publishing manual candidate workflow
+also references both updater secrets and runs this same sign/verify path; it does
+not reference any Authenticode secret. Details/hashes are in
+[CANDIDATE_BUILD_VERIFICATION_REPORT.md](CANDIDATE_BUILD_VERIFICATION_REPORT.md).
+This verifies updater integrity for an explicitly `NotSigned` non-production
+preflight only; it is not evidence of Authenticode signing.
 
 ## 7. Residual prerequisites
 
-Running the tag-triggered workflow with real GitHub repository secrets was
+Running the manual production workflow with real GitHub repository secrets was
 deliberately not performed. The updater pairing has been proven locally; a future
-authorized tag run must prove the same in the runner. The existing key must not be
+authorized production dispatch must prove the same in the runner. The existing key must not be
 regenerated to work around a missing secret: a replacement key would not match
 installed clients' committed trust anchor.

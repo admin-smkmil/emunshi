@@ -209,3 +209,35 @@ expected publisher variable can be populated from valid material. Consequently:
   has been performed;
 - the release is not publishable. Owner action is required before a signed v1.0.1
   candidate can be produced and QA executed.
+
+## 9. Independent unsigned preflight path (not production signing)
+
+While the production certificate is unavailable, `.github/workflows/candidate-build.yml`
+provides a manually triggered, read-only non-publishing preflight:
+
+- it references no `AUTHENTICODE_*` secret/variable and does not invoke the
+  `signCommand` hook or `sign-authenticode.ps1`;
+- `build-unsigned-candidate.ps1` builds Tauri NSIS with updater artifacts disabled
+  and no Authenticode signing;
+- `sign-updater-artifact.ps1` then signs the final unsigned installer with Minisign;
+- `stage-unsigned-candidate.ps1` accepts only explicitly `NotSigned` binaries and
+  emits filenames/metadata marked `UNSIGNED-CANDIDATE-NOT-FOR-RELEASE`,
+  `authenticode: NotSigned`, `publishable: false`,
+  `productionReleaseEligible: false`;
+- `verify-unsigned-candidate.ps1` proves the NotSigned status, independent Minisign
+  verification against the committed public key, PE/updater metadata consistency
+  and SHA-256 manifest; it never marks the candidate trusted-signed or eligible;
+- the candidate job has only `contents: read`, no production environment, no
+  `GH_TOKEN`, no `gh release` command and uploads only an internal
+  `unsigned-preflight-candidate-*` Actions artifact.
+
+The candidate scripts are separate from `stage-release.ps1`, which still requires
+`verify-authenticode.ps1` and expected publisher identity. The production Release
+workflow never calls candidate scripts. Therefore engineering preflight does not
+weaken or bypass mandatory Authenticode enforcement.
+
+Local execution of this path produced and verified a real unsigned preflight
+candidate; exact hashes/status are in
+[CANDIDATE_BUILD_VERIFICATION_REPORT.md](CANDIDATE_BUILD_VERIFICATION_REPORT.md).
+That artifact is `NotSigned`, is not a production-release candidate and was not
+physically installed.

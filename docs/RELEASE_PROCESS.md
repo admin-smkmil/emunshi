@@ -117,45 +117,62 @@ normal release.
 `RELEASE_NOTES.md` with the actual version, tag, date, installer/zip names and
 checksum table. Do not hand-write hashes in the template.
 
-## 5. Tag and publish
+## 5. Manual production authorization and publish
 
-```powershell
-git checkout main
-git pull --ff-only origin main
-git tag -a v1.0.0 -m "e-Munshi Desktop v1.0.0"
-git push origin v1.0.0
-```
+Pushing a `v*` tag does **not** start the production workflow. After the version
+commit is on `main`, CI is green, the Authenticode certificate and repository
+configuration exist and signed-candidate QA is approved, an authorized maintainer
+may create an immutable SemVer tag (never move/recreate `v1.0.0`) and then manually
+dispatch `.github/workflows/release.yml` **from `main`** with the exact
+`release_tag` input. The protected `release` environment must be configured with
+required reviewers, and repository variable `RELEASE_AUTHORIZATION` must equal
+that exact tag only when publication is approved.
 
-Only push the tag after the version commit is already on `main` and CI succeeded.
-The tag push starts `.github/workflows/release.yml`.
+### Production workflow stages
 
-### Workflow stages
-
-1. **validate** (ubuntu-latest, `contents: read`)
-   - checks out full history;
-   - fetches `origin/main` and requires the tagged commit to be an ancestor of it;
-   - runs `scripts/verify-version.mjs`, which validates SemVer, six version
-     locations and `GITHUB_REF_NAME == v<version>` and writes outputs.
-2. **build** (windows-latest, `contents: read`)
-   - checks out, installs Node/Rust/caches, verifies updater secret exists;
-   - `npm ci`, version check, lint, typecheck, Vitest, web build, Playwright UI
-     tests, secret scan, `npm audit --audit-level=high`;
-   - Rust fmt, Clippy `-D warnings`, unit tests, live production reachability probe;
-   - `npx tauri build --bundles nsis` with signing key/password secrets;
+1. **validate** (`ubuntu-latest`, `contents: read`)
+   - checks out the explicitly supplied tag ref with full history;
+   - requires manual dispatch from `refs/heads/main` and a strict SemVer tag input;
+   - requires the tagged commit to be an ancestor of `origin/main`;
+   - runs `scripts/verify-version.mjs` with the explicit tag input and validates
+     all eight version sources plus exact tag/version equality.
+2. **build** (`windows-latest`, `contents: read`)
+   - independently verifies both updater secrets and proves the encrypted key +
+     password probe verifies against the committed public key;
+   - validates the CA-issued Authenticode PFX/password/expected publisher/chain
+     before installing dependencies or building; absent/unusable credentials fail closed;
+   - runs dependency, version, lint, typecheck, unit/negative, web, UI, secret scan,
+     npm audit, Rust format/Clippy/tests, cargo audit and cryptographic signature
+     tests plus the live production reachability probe;
+   - builds once with `scripts/release/build-signed-windows.ps1`: Tauri's custom
+     `signCommand` hook Authenticode-signs the owned binary before NSIS embeds it
+     and signs the final installer, with updater artifacts disabled during build;
+   - independently verifies Authenticode on both built files before Minisign;
+   - applies the Minisign updater signature over the final Authenticode-signed
+     installer with `scripts/release/sign-updater-artifact.ps1`;
    - stages installer, `.sig`, portable ZIP, `latest.json`, `RELEASE_NOTES.md`,
-     `SHA256SUMS.txt`;
-   - uploads a short-lived `release-assets` workflow artifact. A failure at any
-     step stops the job before publication.
-3. **publish** (ubuntu-latest, `contents: write` only here)
-   - downloads `release-assets`;
-   - runs `sha256sum -c SHA256SUMS.txt`;
-   - creates the GitHub Release with `--verify-tag`, attaches every staged file,
-     publishes `RELEASE_NOTES.md`, sets latest for stable or prerelease for a
-     suffix tag.
+     `SHA256SUMS.txt`, verifies metadata and all signatures/checksums again;
+   - uploads a short-lived `release-assets` workflow artifact only after all gates.
+3. **publish** (`windows-latest`, environment `release`, `contents: write` plus
+   `actions: read` only here)
+   - cannot start without protected-environment human approval;
+   - requires repository variable `RELEASE_AUTHORIZATION` equal to the exact tag;
+   - downloads `release-assets` and reruns full independent Authenticode (installer
+     and portable exe), Minisign, metadata and SHA-256 verification;
+   - only then creates the GitHub Release with `--verify-tag` and the six verified
+     asset paths. No `continue-on-error`, unsigned fallback or `|| true` bypass exists.
 
-The workflow title for `v1.0.0` is **"e-Munshi Desktop v1.0.0 — Initial Stable
-Release"**. Other stable versions use "Stable Release"; suffix versions use
-"Pre-release".
+### Manual unsigned preflight candidate
+
+`.github/workflows/candidate-build.yml` is a separate read-only, manually triggered
+workflow for engineering work that cannot wait for a production certificate. It
+builds without any Authenticode credential, generates and independently verifies
+the Minisign updater signature over the final unsigned installer, stages files
+explicitly named `UNSIGNED-CANDIDATE`, validates metadata and SHA-256 manifests,
+and uploads internal Actions artifacts only. It has no `contents: write`, no
+GitHub release command, no publication token and no production environment; it can
+never create or publish a GitHub Release. Its artifacts are `NotSigned` and are
+not production-release eligible. Do not confuse them with a signed candidate.
 
 ## 6. Expected release assets
 

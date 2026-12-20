@@ -39,6 +39,12 @@ Final repeat observation: 2026-12-20 20:55:51 (Asia/Singapore).
 None. There are no matching certificates for which subject, issuer, thumbprint,
 validity, private-key availability or chain status could be reported.
 
+The repository owner subsequently reported executing the discovery command with
+the same result: no Code Signing certificate in either `Cert:\CurrentUser\My` or
+`Cert:\LocalMachine\My`. That independent confirmation agrees with the observation
+above; the authorization status of the Minisign repository secrets does not imply
+that an Authenticode certificate exists.
+
 ## 3. Classification
 
 **`CERTIFICATE_NOT_AVAILABLE`**

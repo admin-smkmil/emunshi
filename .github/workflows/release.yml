@@ -1,17 +1,22 @@
 name: Release
 
-# Tag pushes build a candidate only. Publication additionally requires the
-# protected "release" environment approval AND RELEASE_AUTHORIZATION == tag.
+# Production publication is NEVER automatic. A tag push does not trigger this
+# workflow. An authorized maintainer must manually dispatch it from main for an
+# existing immutable tag; publication then additionally requires the protected
+# "release" environment approval AND RELEASE_AUTHORIZATION == that exact tag.
 on:
-  push:
-    tags:
-      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing immutable tag to validate, sign and publish (for example v1.0.1)"
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref_name }}
+  group: release-${{ inputs.release_tag }}
   cancel-in-progress: false
 
 env:
@@ -31,16 +36,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: refs/tags/${{ inputs.release_tag }}
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
+      - name: Require manual dispatch from main with a strict tag input
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Release workflow must be manually dispatched from main, not from $GITHUB_REF." >&2
+            exit 1
+          fi
+          if ! printf '%s' "$RELEASE_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "release_tag must be a strict SemVer tag such as v1.0.1." >&2
+            exit 1
+          fi
       - name: Require the tag to be on main
         run: |
           git fetch origin main --no-tags
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
       - name: Verify SemVer consistency and tag/version equality
         id: version
+        env:
+          GITHUB_REF_TYPE: tag
+          GITHUB_REF_NAME: ${{ inputs.release_tag }}
         run: node scripts/verify-version.mjs
 
   build:

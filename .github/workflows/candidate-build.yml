@@ -1,0 +1,119 @@
+name: Candidate Build (manual, unsigned preflight, non-publishing)
+
+# Manually triggered engineering preflight while the CA-issued Authenticode
+# certificate is unavailable. It NEVER creates a GitHub Release. It has no write
+# permission, no release environment, no publication token and no gh release
+# command. Its artifacts are explicitly named UNSIGNED-CANDIDATE and are NOT
+# eligible for production publication. The production Release workflow rejects
+# these files and requires mandatory CA-issued Authenticode signing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: candidate-build-${{ github.ref }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "24"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  unsigned-candidate:
+    name: Build and verify UNSIGNED preflight candidate (never publishes)
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Verify version and workflow safety contracts
+        run: |
+          npm run version:check
+          npm run release:lint-workflows
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run security:scan
+      - run: npm audit --audit-level=high
+      - name: Determine validated application version
+        id: version
+        run: node scripts/verify-version.mjs
+
+      # No AUTHENTICODE_* secret or variable is referenced by this workflow.
+      # The build is deliberately unsigned at the Windows Authenticode layer.
+      - name: "Build UNSIGNED preproduction candidate (no Authenticode credentials)"
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./scripts/release/build-unsigned-candidate.ps1 -Version $env:VERSION
+
+      # Minisign uses the existing repository updater secrets. Values are never
+      # echoed; the generated signature covers the final unsigned installer bytes.
+      - name: "Generate Minisign updater signature over final unsigned installer"
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          $installers = @(Get-ChildItem -LiteralPath "src-tauri/target/release/bundle/nsis" -Filter "*_$($env:VERSION)_x64-setup.exe" -File)
+          if ($installers.Count -ne 1) { throw "Expected exactly one built installer for $($env:VERSION), found $($installers.Count)." }
+          ./scripts/release/sign-updater-artifact.ps1 -InstallerPath $installers[0].FullName -Version $env:VERSION
+
+      - name: "Stage UNSIGNED candidate with marker names, checksums and metadata"
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./scripts/release/stage-unsigned-candidate.ps1 -Version $env:VERSION -Tag "v$($env:VERSION)" -OutputDir "candidate-unsigned"
+
+      - name: "Independently verify NotSigned status, Minisign, metadata and SHA-256"
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./scripts/release/verify-unsigned-candidate.ps1 -ReleaseDir "candidate-unsigned" -Version $env:VERSION -Tag "v$($env:VERSION)"
+
+      - name: Publish explicit non-publishing status to the run summary
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $status = Get-Content -LiteralPath "candidate-unsigned/CANDIDATE_STATUS.json" -Raw | ConvertFrom-Json
+          $summary = @"
+          ## UNSIGNED preproduction candidate - NOT a production release
+
+          - Version: $($status.version)
+          - Authenticode: **NotSigned / NOT PRESENT** (no certificate was used)
+          - Minisign updater signature: verified against committed public key
+          - SHA-256 manifest and metadata consistency: verified
+          - Production release eligible: **false**
+          - GitHub Release published: **no - this workflow has no publication path**
+
+          Artifact name starts with ``unsigned-preflight-candidate`` and expires
+          after 7 days. Do not distribute or bypass SmartScreen.
+          "@
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value $summary -Encoding utf8
+
+      # Upload only internal workflow candidate artifacts. This is not a Release.
+      - name: "Upload UNSIGNED preflight candidate artifacts only"
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-preflight-candidate-${{ steps.version.outputs.version }}-run${{ github.run_id }}
+          path: candidate-unsigned/*
+          if-no-files-found: error
+          retention-days: 7

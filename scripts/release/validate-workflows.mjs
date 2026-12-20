@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Parse both GitHub Actions workflows with a strict YAML parser and assert the
+ * Parse GitHub Actions workflows with a strict YAML parser and assert the
  * release security contract. This is a fast static gate; it does not replace
  * executing the pipeline.
  */
@@ -26,13 +26,17 @@ function load(relative) {
 
 const release = load(".github/workflows/release.yml");
 const ci = load(".github/workflows/ci.yml");
+const candidate = load(".github/workflows/candidate-build.yml");
 const releaseText = release.text;
 const workflow = release.workflow;
 const jobs = workflow?.jobs ?? {};
 
 check(Object.keys(jobs).join(",") === "validate,build,publish", "release workflow must contain validate, build and publish jobs in order");
-check(workflow?.on?.push?.tags?.length === 1 && workflow.on.push.tags[0] === "v*", "release workflow must trigger only on v* tag pushes");
-check(Object.keys(workflow?.on ?? {}).join(",") === "push", "release workflow must not add dispatch or pull_request triggers");
+check(Object.keys(workflow?.on ?? {}).join(",") === "workflow_dispatch", "production release must be manual workflow_dispatch only; tag pushes must never trigger it");
+check(workflow?.on?.push === undefined && workflow?.on?.pull_request === undefined && workflow?.on?.workflow_run === undefined,
+  "production release must not be triggered automatically by push, pull_request or workflow_run");
+check(workflow?.on?.workflow_dispatch?.inputs?.release_tag?.required === true && workflow.on.workflow_dispatch.inputs.release_tag.type === "string",
+  "production release must require an explicit release_tag string input");
 check(JSON.stringify(workflow?.permissions) === JSON.stringify({ contents: "read" }), "top-level release permissions must be contents: read");
 check(JSON.stringify(jobs.validate?.permissions) === JSON.stringify({ contents: "read" }), "validate job must be read-only");
 check(JSON.stringify(jobs.build?.permissions) === JSON.stringify({ contents: "read" }), "build job must be read-only");
@@ -44,11 +48,17 @@ check(Array.isArray(jobs.publish?.needs) && jobs.publish.needs.includes("validat
   "publish must depend on both validate and build");
 check(jobs.publish?.environment?.name === "release", "publish must use the protected release environment");
 check(workflow?.concurrency?.["cancel-in-progress"] === false, "release concurrency must not cancel an in-flight release");
+const validateJson = JSON.stringify(jobs.validate);
+check(validateJson.includes('"ref":"refs/tags/${{ inputs.release_tag }}"'), "release validate job must check out the explicitly supplied immutable tag");
+check(validateJson.includes("refs/heads/main") && validateJson.includes("RELEASE_TAG") && validateJson.includes("inputs.release_tag"),
+  "release must require manual dispatch from main with a strict release_tag input");
+check(validateJson.includes("GITHUB_REF_TYPE") && validateJson.includes("tag") && validateJson.includes("GITHUB_REF_NAME"),
+  "release version validation must compare the explicit release_tag input with the manifest version");
 
-for (const [name, value] of [["release", release.workflow], ["ci", ci.workflow]]) {
+for (const [name, value] of [["release", release.workflow], ["ci", ci.workflow], ["candidate", candidate.workflow]]) {
   check(value && typeof value === "object" && value.jobs && Object.keys(value.jobs).length > 0, `${name} workflow must define jobs`);
 }
-for (const [relative, item] of [["release", release], ["ci", ci]]) {
+for (const [relative, item] of [["release", release], ["ci", ci], ["candidate", candidate]]) {
   check(!/continue-on-error/i.test(item.text), `${relative} workflow must not use continue-on-error`);
   check(!/\|\|\s*true\b/i.test(item.text), `${relative} workflow must not use || true bypasses`);
   for (const forbidden of ["--no-sign", "--no-verify", "--ignore-version-mismatches", "showSecrets", "print secret"]) {
@@ -171,9 +181,84 @@ check(ci.workflow?.jobs && ci.workflow.jobs.frontend && ci.workflow.jobs.rust &&
   "CI workflow must retain frontend, rust, security and build jobs");
 check((JSON.stringify(ci.workflow)).includes("npm audit --audit-level=high"), "CI must retain npm high-severity audit");
 
+// ---------------------------------------------------------------------------
+// Manually triggered UNSIGNED preflight candidate: never production publishable.
+// ---------------------------------------------------------------------------
+const candidateText = candidate.text;
+const candidateWorkflow = candidate.workflow;
+const candidateJobs = candidateWorkflow?.jobs ?? {};
+check(Object.keys(candidateJobs).join(",") === "unsigned-candidate", "candidate workflow must contain only the unsigned preflight job");
+check(Object.keys(candidateWorkflow?.on ?? {}).join(",") === "workflow_dispatch" &&
+  candidateWorkflow?.on?.push === undefined && candidateWorkflow?.on?.pull_request === undefined,
+  "candidate workflow must be manually triggered only");
+check(JSON.stringify(candidateWorkflow?.permissions) === JSON.stringify({ contents: "read" }),
+  "candidate workflow top-level permissions must be contents: read only");
+const candidateJob = candidateJobs["unsigned-candidate"];
+check(JSON.stringify(candidateJob?.permissions) === JSON.stringify({ contents: "read" }),
+  "candidate job must be read-only");
+check(candidateJob?.environment === undefined, "candidate workflow must not use the protected production release environment");
+const candidateJson = JSON.stringify(candidateWorkflow);
+check(!/"contents"\s*:\s*"write"/.test(JSON.stringify(candidateWorkflow)), "candidate workflow must never request contents: write");
+check(!/\bgh\s+release\b/i.test(candidateJson) && !/release\s+create/i.test(candidateJson),
+  "candidate workflow must contain no GitHub Release creation command");
+check(!candidateText.includes("contents: write") && !candidateText.includes("GH_TOKEN"),
+  "candidate workflow must not have publication credentials");
+check(!candidateJson.includes("secrets.AUTHENTICODE") && !candidateJson.includes("vars.AUTHENTICODE"),
+  "candidate workflow must not use Authenticode credentials or claim production Authenticode signing");
+check(candidateJson.includes("secrets.TAURI_SIGNING_PRIVATE_KEY") && candidateJson.includes("secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD"),
+  "candidate workflow must reference both updater secrets for Minisign signing");
+for (const secretName of ["TAURI_SIGNING_PRIVATE_KEY", "TAURI_SIGNING_PRIVATE_KEY_PASSWORD"]) {
+  check(!candidateText.includes(`echo ${secretName}`) && !candidateText.includes(`Write-Host $env:${secretName}`),
+    `candidate workflow must never echo ${secretName}`);
+}
+const candidateSteps = candidateJob?.steps ?? [];
+assertOrder(candidateSteps, [
+  "npm ci",
+  "npm run version:check",
+  "npm run lint",
+  "npm test",
+  "npm run security:scan",
+  "npm audit --audit-level=high",
+  "build-unsigned-candidate.ps1",
+  "sign-updater-artifact.ps1",
+  "stage-unsigned-candidate.ps1",
+  "verify-unsigned-candidate.ps1",
+  "actions/upload-artifact@v4",
+], [
+  "candidate dependency install", "candidate version verification", "candidate lint", "candidate unit tests",
+  "candidate secret scan", "candidate npm audit", "unsigned candidate build", "candidate Minisign signing",
+  "unsigned candidate staging", "independent unsigned candidate verification", "candidate artifact upload",
+]);
+const candidateUpload = candidateSteps.find((step) => stepText(step).includes("actions/upload-artifact@v4"));
+check(JSON.stringify(candidateUpload).includes("unsigned-preflight-candidate-") && JSON.stringify(candidateUpload).includes("candidate-unsigned/*"),
+  "candidate upload must use explicit unsigned-preflight artifact naming and candidate path");
+check(JSON.stringify(candidateJob).includes("UNSIGNED") && JSON.stringify(candidateJob).includes("NotSigned") &&
+  JSON.stringify(candidateJob).includes("NOT a production release"),
+  "candidate workflow summary must explicitly state unsigned/NotSigned status");
+
+const candidateBuildScript = fs.readFileSync(path.join(root, "scripts/release/build-unsigned-candidate.ps1"), "utf8");
+const candidateStageScript = fs.readFileSync(path.join(root, "scripts/release/stage-unsigned-candidate.ps1"), "utf8");
+const candidateVerifyScript = fs.readFileSync(path.join(root, "scripts/release/verify-unsigned-candidate.ps1"), "utf8");
+check(candidateBuildScript.includes("createUpdaterArtifacts = $false") &&
+  candidateBuildScript.includes("tauri build --bundles nsis --no-binary-patching"),
+  "unsigned candidate build must be a separate Tauri build with updater artifacts disabled");
+check(!candidateBuildScript.includes("sign-authenticode") && !candidateBuildScript.includes("AUTHENTICODE_"),
+  "unsigned candidate build script must not use production Authenticode signing");
+check(candidateStageScript.includes("UNSIGNED-CANDIDATE") && candidateStageScript.includes("NotSigned") &&
+  candidateStageScript.includes("productionReleaseEligible") && candidateStageScript.includes("publishable"),
+  "unsigned candidate staging must embed explicit NotSigned and non-publishable markers");
+check(candidateVerifyScript.includes("NotSigned") && candidateVerifyScript.includes("verify-updater-signature") &&
+  candidateVerifyScript.includes("SHA256SUMS.txt"),
+  "unsigned candidate verifier must prove NotSigned status plus Minisign and checksum verification");
+check(!releaseText.includes("unsigned-candidate") && !releaseText.includes("stage-unsigned") && !releaseText.includes("build-unsigned"),
+  "production Release workflow must never call unsigned candidate scripts");
+const productionStageScript = fs.readFileSync(path.join(root, "scripts/stage-release.ps1"), "utf8");
+check(productionStageScript.includes("verify-authenticode.ps1") && productionStageScript.includes("AUTHENTICODE_EXPECTED_PUBLISHER"),
+  "production staging script must keep mandatory Authenticode verification and publisher identity");
+
 if (failures.length > 0) {
   console.error("Workflow validation failed:");
   for (const failure of failures) console.error(`  - ${failure}`);
   process.exit(1);
 }
-console.log("Workflow validation passed: 2 YAML files parsed; release gate order, permissions, fail-closed signing and approval contract verified.");
+console.log("Workflow validation passed: 3 YAML files parsed; manual production dispatch, non-publishing unsigned candidate boundary, release gate order, permissions, fail-closed signing and approval contract verified.");

@@ -78,21 +78,37 @@ production-ready flow.
 1. Review PR [#10](https://github.com/admin-smkmil/emunshi/pull/10) against
    `main`. Confirm CI is green, including the new frontend release tests and Rust
    cryptographic signature tests. The agent does not merge the PR automatically.
-2. After approval/merge, the release manager may create a new tag `v1.0.1` from
+2. After approval/merge, an authorized maintainer may optionally manually dispatch
+   **Candidate Build (manual, unsigned preflight, non-publishing)** from the
+   default branch to exercise the remote unsigned preflight. It has read-only
+   permission, uploads internal `unsigned-preflight-candidate-*` artifacts only
+   and can never publish. Its artifacts are explicitly `NotSigned`/non-publishable
+   and are not a substitute for signed QA. It cannot be dispatched from an
+   unmerged PR branch because GitHub exposes manual workflows from the default branch.
+3. When the signed release is ready, the release manager may create a new tag `v1.0.1` from
    the approved `main` commit. **No `v1.0.1` tag was created by this work. Do not
    move/recreate/delete `v1.0.0`.**
-3. With the signing secrets/variables and environment configured, the tag-triggered
-   Release workflow will build, Authenticode-sign (SHA-256 + RFC 3161), Minisign
-   sign, stage/checksum/metadata verify, and upload only after all gates pass.
-   Do not dispatch or rerun a production workflow as a substitute for credentials;
-   missing credentials fail closed before build.
-4. Once the signed candidate artifact is available, execute
+4. Pushing the tag does **not** start production publication. With the signing
+   secrets/variables and protected environment configured, manually dispatch the
+   **Release** workflow from `main` with `release_tag=v1.0.1`. It will build,
+   Authenticode-sign (SHA-256 + RFC 3161), Minisign sign, stage/checksum/metadata
+   verify, and upload only after all gates pass. Publication then waits for
+   environment reviewer approval and exact-tag `RELEASE_AUTHORIZATION`. Do not
+   dispatch production as a substitute for credentials; missing credentials fail
+   closed before build.
+5. Once the signed candidate artifact is available, execute
    [WINDOWS_QA_PLAN.md](WINDOWS_QA_PLAN.md) on clean physical Windows 11 x64
    hardware/VM snapshots. Record real evidence; never bypass SmartScreen, never
    label a simulated install as real, never install a self-signed substitute.
-5. Only after successful signed QA, set `RELEASE_AUTHORIZATION=v1.0.1`, approve
+6. Only after successful signed QA, set `RELEASE_AUTHORIZATION=v1.0.1`, approve
    the `release` environment deployment and allow the publish job to create the
    GitHub Release. Before that, do not publish any release.
+
+See [AUTHENTICODE_EXTERNAL_DEPENDENCY.md](AUTHENTICODE_EXTERNAL_DEPENDENCY.md)
+for the external certificate dependency and exact trust/publisher requirements.
+The local unsigned preflight evidence in
+[CANDIDATE_BUILD_VERIFICATION_REPORT.md](CANDIDATE_BUILD_VERIFICATION_REPORT.md)
+does not satisfy signed-candidate QA.
 
 ## 6. Precise current fail-closed message
 
