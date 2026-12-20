@@ -128,7 +128,12 @@ web/database change was performed. Existing v1.0.0 history is untouched.
   on that commit: **SUCCESS** — all four jobs passed (Frontend quality and UI
   tests; Rust formatting, lint and unit tests; Dependency and secret scanning;
   Windows release build verification, including Store-channel build and MSIX
-  fixture tests).
+  tests).
+- Authoritative Partner Center identity, production-identity MSIX candidate and
+  Store listing commit: `8395103798e16838476bdc2a193bb2e0156804c6`.
+  PR CI run [`50635591935`](https://github.com/admin-smkmil/emunshi/actions/runs/50635591935)
+  on that commit: **SUCCESS** — all four jobs passed, including Store-channel
+  build and official-identity MSIX tests.
 - Prior head `bdec992811f8fc04d920dbf6b629b77c264e8295` had successful CI run
   [`50629336708`](https://github.com/admin-smkmil/emunshi/actions/runs/50629336708)
   before this dual-channel increment.
