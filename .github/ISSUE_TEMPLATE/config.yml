@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/admin-smkmil/emunshi/security/policy
+    about: Do not disclose vulnerabilities, credentials or student data in a public issue.
+  - name: Installation and troubleshooting guides
+    url: https://github.com/admin-smkmil/emunshi/tree/main/docs
+    about: Check the setup, diagnostics and troubleshooting documentation first.
+  - name: Contact e-Munshi Digital Support
+    url: mailto:admin.smkmil@gmail.com
+    about: For account, RBAC or school-record questions that are handled by the platform team.

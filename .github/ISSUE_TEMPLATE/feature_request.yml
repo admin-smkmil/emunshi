@@ -1,0 +1,47 @@
+name: Feature request
+description: Propose a focused improvement to the desktop application.
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        e-Munshi Desktop is a gateway to the existing e-Munshi platform. Requests that
+        require changing backend authorization, storing school records locally, or
+        duplicating an existing e-Munshi workflow need a separate architecture review.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or need
+      description: What user problem would this solve, and who experiences it?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed improvement
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: boundary
+    attributes:
+      label: Does this change a trust boundary?
+      options:
+        - "No — local UI, diagnostics or documentation only"
+        - "Yes — it adds native capability, network access, storage or privileges"
+        - "Unsure"
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: This request does not ask the desktop client to bypass or duplicate e-Munshi RBAC.
+          required: true
+        - label: I removed credentials and personal data from this request.
+          required: true

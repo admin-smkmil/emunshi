@@ -1,0 +1,39 @@
+PROPRIETARY SOFTWARE LICENCE — ALL RIGHTS RESERVED
+
+Copyright © 2026 SMK Munshi Ibrahim. All rights reserved.
+
+This repository, the e-Munshi Desktop application, its source code, object code,
+documentation, visual design and associated materials (the "Work") are proprietary
+to SMK Munshi Ibrahim and are made available for inspection only, unless a separate
+written agreement states otherwise.
+
+No licence or other right is granted to use, copy, reproduce, modify, adapt,
+translate, publish, distribute, sublicense, sell, rent, lease, reverse engineer,
+decompile, create derivative works from, or otherwise exploit the Work, in whole or
+in part, except:
+
+  1. as expressly permitted by applicable law that cannot be excluded by contract; or
+  2. under a separate written licence signed by an authorised representative of
+     SMK Munshi Ibrahim.
+
+Access to this repository does not grant any right to deploy, redistribute or
+commercialise the Work. School staff and authorised contractors may use official
+builds published by SMK Munshi Ibrahim for approved school purposes.
+
+Third-party components incorporated in or used by the Work remain subject to their
+own licences, as identified in THIRD_PARTY_NOTICES.md and the dependency manifests.
+Nothing in this licence limits rights granted to you by those third-party licences
+for those components.
+
+The e-Munshi name and wordmark, the SMK Munshi Ibrahim school crest, and the GYTech
+name and logo are identity assets of their respective owners. This licence grants no
+right to use those names, marks or logos.
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. TO THE MAXIMUM EXTENT PERMITTED BY
+LAW, SMK MUNSHI IBRAHIM SHALL NOT BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF
+OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK.
+
+Licensing enquiries: admin.smkmil@gmail.com

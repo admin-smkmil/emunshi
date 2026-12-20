@@ -1,2 +1,12 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Normalise text files; keep generated binaries untouched.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+*.jpg binary
+*.woff2 binary
+*.exe binary
+*.msi binary
+*.zip binary
+
+*.ps1 text eol=crlf

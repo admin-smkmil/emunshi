@@ -1,0 +1,220 @@
+# Release Process
+
+This runbook is for maintainers with write access to
+`https://github.com/admin-smkmil/emunshi` and authority to manage Actions secrets
+and releases. It is intentionally manual at the tag boundary: merging code does
+not publish a release.
+
+## 1. Release policy
+
+- Versioning is Semantic Versioning: `MAJOR.MINOR.PATCH`, with optional
+  `-rc.N`/other pre-release identifiers.
+- Git tags use `v` + version, e.g. `v1.0.0`.
+- Stable releases have no pre-release suffix; pre-releases are marked on GitHub and
+  are not promoted as the latest stable updater target.
+- A release must be built by the committed `release.yml` workflow from a commit on
+  `main`, with updater signing secrets present. CI verification builds are not
+  release assets.
+- Never publish an unsigned installer, a partial asset set, a failed build or a
+  release whose critical tests failed.
+- Never force-push or delete a published release/tag to hide a mistake. Publish a
+  fixed higher version and document the withdrawal.
+
+## 2. One-time repository setup (owner)
+
+1. Confirm ownership of `admin-smkmil/emunshi` and that no unrelated content exists
+   on `main`.
+2. Configure default branch protection for `main`: require pull requests for
+   changes, require CI status checks, disallow force pushes/deletions and restrict
+   who can push tags if the account plan supports rulesets.
+3. Enable private vulnerability reporting or publish the security email in
+   `SECURITY.md`.
+4. Make the repository description/website accurate, add topics if desired, and
+   ensure Releases are enabled.
+5. Add Actions secrets as described in section 3. The repository must not contain
+   the signing private key.
+6. Optionally enable Dependabot alerts/security updates. The committed
+   `.github/dependabot.yml` schedules weekly version PRs.
+7. Decide whether an Authenticode code-signing certificate will be purchased.
+   Updater signatures do not remove SmartScreen "Unknown publisher" warnings.
+
+## 3. Updater signing key and Actions secrets
+
+Generate the keypair outside the repository as described in
+[BUILDING.md](BUILDING.md). Store the private key and password in an approved
+secrets vault with at least two authorised custodians.
+
+Add these **repository Actions secrets**:
+
+| Secret | Required | Content |
+| --- | --- | --- |
+| `TAURI_SIGNING_PRIVATE_KEY` | Yes | Encrypted Minisign private key contents (or a path supported by Tauri in the controlled runner) |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Yes for the project key | Password protecting that private key |
+
+`release.yml` explicitly fails at "Require updater signing secrets" when the key
+secret is missing. CI verification builds override `createUpdaterArtifacts` to
+false and are never published.
+
+The updater public key in `src-tauri/tauri.conf.json` must correspond to the
+private key. If the public/secret pair does not match, updater installation fails
+signature verification. Rotating the key requires a planned migration because
+installed clients trust the embedded public key; do not rotate silently during a
+normal release.
+
+## 4. Prepare a version
+
+1. Ensure `main` is green in CI and the working tree is clean.
+2. Decide the SemVer increment using `CHANGELOG.md`.
+3. Update all of these to the same version:
+   - `package.json`
+   - `package-lock.json` (root and `packages[""]`; regenerate with npm)
+   - `src-tauri/tauri.conf.json`
+   - `src-tauri/Cargo.toml`
+   - `src-tauri/Cargo.lock` (package block for `emunshi-desktop`; `cargo check`
+     refreshes it)
+   - `CHANGELOG.md` — replace/retain `Unreleased` with a dated version heading.
+4. Update installation, release notes or docs that name the current version.
+5. Run:
+   ```powershell
+   npm run version:check
+   npm run lint
+   npm run typecheck
+   npm test
+   npm run build:web
+   npm run test:ui
+   npm run security:scan
+   cargo fmt --manifest-path src-tauri/Cargo.toml --check
+   cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+   cargo test --manifest-path src-tauri/Cargo.toml
+   ```
+6. If the release changes the package, build a local signed candidate and run
+   `npm run release:stage`. Install, launch and uninstall it on the available
+   Windows test machine. Record actual results in `docs/TEST_REPORT.md`.
+7. Commit the version/docs changes and open a PR. Merge only after CI is green.
+8. Pull `main` locally and confirm `git status --short` is clean.
+
+`docs/RELEASE_NOTES_TEMPLATE.md` is rendered into the release's
+`RELEASE_NOTES.md` with the actual version, tag, date, installer/zip names and
+checksum table. Do not hand-write hashes in the template.
+
+## 5. Tag and publish
+
+```powershell
+git checkout main
+git pull --ff-only origin main
+git tag -a v1.0.0 -m "e-Munshi Desktop v1.0.0"
+git push origin v1.0.0
+```
+
+Only push the tag after the version commit is already on `main` and CI succeeded.
+The tag push starts `.github/workflows/release.yml`.
+
+### Workflow stages
+
+1. **validate** (ubuntu-latest, `contents: read`)
+   - checks out full history;
+   - fetches `origin/main` and requires the tagged commit to be an ancestor of it;
+   - runs `scripts/verify-version.mjs`, which validates SemVer, six version
+     locations and `GITHUB_REF_NAME == v<version>` and writes outputs.
+2. **build** (windows-latest, `contents: read`)
+   - checks out, installs Node/Rust/caches, verifies updater secret exists;
+   - `npm ci`, version check, lint, typecheck, Vitest, web build, Playwright UI
+     tests, secret scan, `npm audit --audit-level=high`;
+   - Rust fmt, Clippy `-D warnings`, unit tests, live production reachability probe;
+   - `npx tauri build --bundles nsis` with signing key/password secrets;
+   - stages installer, `.sig`, portable ZIP, `latest.json`, `RELEASE_NOTES.md`,
+     `SHA256SUMS.txt`;
+   - uploads a short-lived `release-assets` workflow artifact. A failure at any
+     step stops the job before publication.
+3. **publish** (ubuntu-latest, `contents: write` only here)
+   - downloads `release-assets`;
+   - runs `sha256sum -c SHA256SUMS.txt`;
+   - creates the GitHub Release with `--verify-tag`, attaches every staged file,
+     publishes `RELEASE_NOTES.md`, sets latest for stable or prerelease for a
+     suffix tag.
+
+The workflow title for `v1.0.0` is **"e-Munshi Desktop v1.0.0 — Initial Stable
+Release"**. Other stable versions use "Stable Release"; suffix versions use
+"Pre-release".
+
+## 6. Expected release assets
+
+For `v1.0.0`:
+
+| Asset | Generated by |
+| --- | --- |
+| `e-Munshi-Desktop-1.0.0-windows-x64-setup.exe` | Tauri NSIS output, copied/renamed by staging |
+| `e-Munshi-Desktop-1.0.0-windows-x64-setup.exe.sig` | Tauri updater signing |
+| `e-Munshi-Desktop-1.0.0-windows-x64-portable.zip` | Staging: release binary + README/licence/notices |
+| `latest.json` | Staging: Tauri signature + GitHub download URL |
+| `RELEASE_NOTES.md` | Staging: rendered template with actual checksums and limitations |
+| `SHA256SUMS.txt` | Staging: installer, signature, zip, latest.json, notes |
+
+`latest.json` points the updater at:
+`https://github.com/admin-smkmil/emunshi/releases/download/<tag>/<installer-name>`.
+The updater endpoint is
+`https://github.com/admin-smkmil/emunshi/releases/latest/download/latest.json`.
+
+## 7. Verify the GitHub release
+
+After the workflow finishes:
+
+1. Open **Actions → Release** and confirm the tag run completed successfully; read
+   the job logs for actual checks.
+2. Open the GitHub Release page. Confirm it is not a draft, has the expected title,
+   is marked Latest for stable, and is not accidentally a pre-release for a stable
+   SemVer tag.
+3. Confirm all six assets are attached and sizes are non-zero.
+4. Download the installer, `.sig`, portable ZIP, `latest.json`,
+   `RELEASE_NOTES.md` and `SHA256SUMS.txt` from the release itself into a clean
+   folder.
+5. Verify the checksums independently:
+   ```powershell
+   Get-FileHash -Algorithm SHA256 .\e-Munshi-Desktop-1.0.0-windows-x64-setup.exe
+   Get-Content .\SHA256SUMS.txt
+   ```
+   Compare to the staging and release notes values.
+6. Install from the downloaded release installer, launch, verify Hub → Workspace
+   hand-off, complete manual sign-in only with an authorised test account, close
+   workspace back to hub, run Diagnostics, open external documentation link, check
+   update-availability behavior, uninstall and record outcomes.
+7. Verify the repository's default branch, tag and release point to the intended
+   commit.
+8. Update `docs/TEST_REPORT.md` (or the release governance record) with actual
+   GitHub run URL, release URL, asset sizes/hashes and installation result.
+
+Do not mark the release verified until these checks are complete.
+
+## 8. Upgrade, rollback and withdrawal
+
+- **Upgrade:** publish a higher SemVer version through the same process. The
+  updater only offers a newer version. Existing users keep settings and local
+  WebView2 session state unless they clear it.
+- **Failed post-release check:** stop promoting the release, publish a fixed patch
+  or pre-release note, and document the known issue. Do not silently replace
+  installer assets on an existing release tag.
+- **Bad update:** if necessary mark the GitHub Release as a pre-release or publish a
+  fixed higher version; because installed clients fetch the latest stable
+  `latest.json`, withdrawing the bad release from "Latest" affects future checks.
+  Users who already installed it need the fixed installer. Plan key rotation and
+  user communication with the school before any emergency action.
+- **Compromise:** revoke GitHub credentials/tokens, rotate updater key only with a
+  migration plan, disable Actions if workflow integrity is in doubt, remove/
+  withdraw releases as appropriate and notify the school. Preserve evidence.
+
+## 9. Documentation and governance records
+
+For each release, retain:
+
+- source commit and tag;
+- CI/release workflow URLs and results;
+- signed assets, checksums and release URL;
+- installer/manual validation evidence without real credentials or student data;
+- outstanding limitations and approvals (school privacy/security review, Windows 10
+  test, Authenticode decision).
+
+The current engineering evidence is summarised in [TEST_REPORT.md](TEST_REPORT.md)
+and [SECURITY_ASSESSMENT.md](SECURITY_ASSESSMENT.md). If GitHub publication cannot
+be completed because credentials or signing secrets are unavailable, record the
+exact missing action there and in the release hand-off; do not claim a release URL
+that does not exist.

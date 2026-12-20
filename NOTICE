@@ -1,0 +1,39 @@
+e-Munshi Desktop
+Copyright © 2026 SMK Munshi Ibrahim. All Rights Reserved.
+
+This desktop application is part of the e-Munshi Digital Ecosystem of SMK Munshi
+Ibrahim (Labis, Johor, Malaysia). "SMKMIL Digital" is the internal development
+identity of the wider ecosystem; it is not the public product name of this
+application.
+
+The school crest in assets/branding and public/branding is copied from the existing
+e-Munshi project asset (assets/logo/png/colour_smkmil_rbg_logo.png in the parent
+ecosystem). The crest was not redesigned. The desktop icon places that unmodified
+crest on an ivory tile over the e-Munshi navy and gold palette.
+
+e-Munshi Desktop is an independent client. It does not contain, replace or modify
+the production PHP/MySQL web application. The existing e-Munshi platform remains
+the authority for authentication, sessions, RBAC, application access and school
+records.
+
+OWNERSHIP AND PUBLICATION
+
+No open-source licence is asserted for this repository. The relevant existing
+ecosystem evidence establishes SMK Munshi Ibrahim as the product owner and the
+GitHub organisation account admin-smkmil as the repository owner, but it does not
+establish that the school has authorised redistribution of its code or branding
+under an open-source licence. The repository therefore uses a proprietary,
+All Rights Reserved licence. This may be reconsidered only after ownership and
+publication authority are confirmed in writing by the school.
+
+THIRD-PARTY COMPONENTS
+
+Third-party software and runtimes retain their own licences. See
+THIRD_PARTY_NOTICES.md for the direct dependency acknowledgements. Nothing in this
+NOTICE limits those licences.
+
+SECURITY AND SUPPORT
+
+Security reports: see SECURITY.md. Do not open a public issue containing a
+vulnerability, credential, session cookie or student record.
+Support: https://github.com/admin-smkmil/emunshi/blob/main/SUPPORT.md

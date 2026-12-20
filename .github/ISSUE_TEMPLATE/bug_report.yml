@@ -1,0 +1,77 @@
+name: Bug report
+description: Report a reproducible problem with e-Munshi Desktop.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve e-Munshi Desktop. **Do not include passwords, session cookies, student records, IC numbers, or private keys.**
+        Security vulnerabilities must be reported privately as described in the security policy, not in this public form.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the problem and its effect on your work.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Select ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: input
+    id: desktop-version
+    attributes:
+      label: e-Munshi Desktop version
+      description: Found in Settings, About or the Release tag.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: windows-version
+    attributes:
+      label: Windows version and architecture
+      placeholder: "Windows 11 24H2 x64"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Startup or splash screen
+        - Workspace window or sign-in hand-off
+        - Connection diagnostics
+        - Settings
+        - Updates or installation
+        - External links or downloads
+        - Documentation
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Sanitised diagnostics
+      description: Paste the error text from the hub's Diagnostics page if relevant. Remove names, IDs and any school data.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and did not find a duplicate.
+          required: true
+        - label: I removed credentials, personal data and student records from this report.
+          required: true

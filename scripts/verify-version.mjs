@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+/**
+ * Fail when a release version drifts across package.json, package-lock.json,
+ * tauri.conf.json, Cargo.toml, Cargo.lock, CHANGELOG.md, or the pushed tag.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
+const fail = (message) => {
+  console.error(`Version check failed: ${message}`);
+  process.exit(1);
+};
+const semver =
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+
+const packageJson = JSON.parse(read("package.json"));
+const tauriConfig = JSON.parse(read("src-tauri/tauri.conf.json"));
+const packageLock = JSON.parse(read("package-lock.json"));
+const cargoToml = read("src-tauri/Cargo.toml");
+const cargoLock = read("src-tauri/Cargo.lock");
+const changelog = read("CHANGELOG.md");
+
+const packageSection = cargoToml.match(/\[package\]([\s\S]*?)(?:\r?\n\[|$)/);
+const cargoVersion = packageSection?.[1].match(/^\s*version\s*=\s*"([^"]+)"/m)?.[1];
+const cargoLockBlock = cargoLock
+  .split(/\r?\n\r?\n/)
+  .find((block) => /^name = "emunshi-desktop"$/m.test(block));
+const cargoLockVersion = cargoLockBlock?.match(/^version = "([^"]+)"/m)?.[1];
+const changelogVersion = changelog.match(/^## \[(\d+\.\d+\.\d+(?:-[^\]]+)?)\]/m)?.[1];
+
+const found = {
+  "package.json": packageJson.version,
+  "package-lock.json root": packageLock.version,
+  'package-lock.json packages[""]': packageLock.packages?.[""]?.version,
+  "src-tauri/tauri.conf.json": tauriConfig.version,
+  "src-tauri/Cargo.toml": cargoVersion,
+  "src-tauri/Cargo.lock": cargoLockVersion,
+  "CHANGELOG.md": changelogVersion,
+};
+const versions = [...new Set(Object.values(found))];
+
+if (versions.some((value) => typeof value !== "string")) {
+  fail(`A version is missing: ${JSON.stringify(found, null, 2)}`);
+}
+if (versions.length !== 1) {
+  fail(`Version values disagree: ${JSON.stringify(found, null, 2)}`);
+}
+
+const version = packageJson.version;
+if (!semver.test(version)) {
+  fail(`"${version}" is not Semantic Versioning (MAJOR.MINOR.PATCH).`);
+}
+
+const tag = process.env.GITHUB_REF_NAME ?? "";
+if (tag) {
+  if (!tag.startsWith("v") || tag.slice(1) !== version) {
+    fail(`Git ref "${tag}" does not match application version v${version}.`);
+  }
+}
+
+const prerelease = version.includes("-");
+console.log(`Version ${version} is consistent across ${Object.keys(found).length} sources.`);
+console.log(`Release class: ${prerelease ? "pre-release" : "stable"}.`);
+if (process.env.GITHUB_OUTPUT) {
+  fs.appendFileSync(
+    process.env.GITHUB_OUTPUT,
+    `version=${version}\nprerelease=${prerelease}\ntag=v${version}\n`,
+  );
+}

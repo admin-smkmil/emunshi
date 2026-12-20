@@ -1,0 +1,1 @@
+{"main-window":{"identifier":"main-window","description":"Least-privilege capability for the bundled e-Munshi Desktop hub. The remote workspace and temporary session-cleaner window are deliberately excluded.","local":true,"windows":["main"],"permissions":["core:default","updater:default","notification:default"]}}
