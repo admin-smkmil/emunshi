@@ -40,29 +40,33 @@ Partner Center identity. No tag, Release, merge or Store submission was performe
 
 | # | Action / exact setting | Permission | Why | Verification | Blocks? |
 | --- | --- | --- | --- | --- | --- |
-| S1 | Create/reserve the app in Partner Center and complete the **first Store publication** (listing, age rating, pricing/availability, privacy/support URLs, legal agreements) as authorised account holder. | Partner Center account owner | `msstore` CLI cannot create first publication; no product exists yet. | Partner Center shows published app/product; Store ID known. | **YES** |
-| S2 | Copy exact Partner Center `Package/Identity/Name` into Actions variable `MSIX_PACKAGE_IDENTITY_NAME`. Do not fabricate. | Repository owner/admin | Store package identity must match Partner Center reserved identity; scripts fail closed without it. | Store identity preflight passes; manifest Identity Name matches. | **YES** |
-| S3 | Copy exact Partner Center `Package/Identity/Publisher` (X.500 DN, normally `CN=...`) into Actions variable `MSIX_IDENTITY_PUBLISHER`. Do not use display name here. | Repository owner/admin | Store package identity Publisher must match Partner Center; no real value currently available. | Preflight passes; validator identity Publisher matches. | **YES** |
-| S4 | Confirm `MSIX_PUBLISHER_DISPLAY_NAME`; known brand is `GYTech | Digital Services Solutions`. Set repository variable only if Partner Center's exact value differs. | Repository owner/admin | Display name in package/list should match Partner Center product properties. | Package metadata/validation DisplayName matches. | Only if override needed; confirm before build |
-| S5 | Add Actions variable `STORE_PRODUCT_ID` (Partner Center Store ID). | Repository owner/admin | Required by manual Store submission workflow. | Variable set; submission preflight passes. | **YES for Store submission** |
-| S6 | Configure Entra ID application linked to Partner Center; add Actions secrets `MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`. Use Entra ID, not MSA; never put in source/logs. | Owner + Entra/Partner Center admin | Official Store Developer CLI authentication for subsequent updates. No secrets currently configured (only two TAURI secrets exist). | Submission preflight secrets present; `msstore reconfigure` succeeds without printing secrets. | **YES for Store submission** |
-| S7 | Create protected environment `microsoft-store` with required reviewer(s), branch/tag restrictions, prevent self-review where available. | Repository owner/admin | Manual approval gate for every Store submission; workflow is manual-only. | Environment API shows protection; manual job waits. | **YES for Store submission** |
-| S8 | After S1–S7, run `Microsoft Store MSIX Package` workflow on the approved commit; review artifact `store-msix` and `msix-validation.json`; confirm unsigned package (Microsoft Store re-signs). | Owner / release manager | Real-identity Store package. Workflow fails closed until identity exists. | Successful package workflow; manifest identity matches; validation passed; artifact hash/checksums reviewed. | **YES** |
-| S9 | Run manual `Microsoft Store Submission (Manual Approval)` workflow with package run ID, exact version, typed `SUBMIT <version>` and approve protected environment. | Required reviewer/owner | Explicit human submission approval; no tag-triggered submission. | Workflow revalidates downloaded artifact, uploads draft `--noCommit`, commits and polls; certification status recorded. | **YES** |
-| S10 | Complete Store package install/launch QA (clean Windows 11 x64; Windows 10 if claimed), Windows App Certification Kit where available; record Store listing updates. | Owner/QA on clean Windows | No real-identity Store package tested yet; Store-installed update path must be verified. | QA evidence recorded; WACK results attached; Store listing accessible. | **YES** |
+| S1 | Complete/confirm Partner Center Store listing/legal fields: privacy/support URLs, category, IARC age-rating questionnaire, pricing/availability, markets and **first Store publication where required by Store process**. The product identity is reserved; the public Store URL currently returns HTTP 410/ProductNotFound. | Partner Center account owner | `msstore` CLI cannot create the first publication; Store certification/legal agreements are owner actions. Identity is already committed and fail-closed; no further identity variables are needed. | Partner Center accepts listing fields and the Store URL becomes publicly available after certification. | **YES** |
+| S2 | Configure Entra ID application linked to Partner Center; add Actions secrets `MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`. Use Entra ID, not MSA; never put in source/logs. | Owner + Entra/Partner Center admin | Official Store Developer CLI authentication for subsequent updates. No secrets currently configured (only two TAURI secrets exist). | Submission preflight finds secrets present; `msstore reconfigure` succeeds without printing secrets. | **YES for Store submission** |
+| S3 | Create protected environment `microsoft-store` with required reviewer(s), branch/tag restrictions, prevent self-review where available. | Repository owner/admin | Manual approval gate for every Store submission; workflow is manual-only. | Environment API shows protection; manual job waits. | **YES for Store submission** |
+| S4 | Run `Microsoft Store MSIX Package` workflow on the approved commit; review `store-msix` artifact and `msix-validation.json`; confirm official identity and unsigned package (Microsoft Store re-signs). | Owner / release manager | CI-built production-identity Store candidate. Local candidate has been built/validated; workflow artifact still required for submission. | Successful package workflow; manifest identity matches committed authoritative values; validation passed; hash/checksums reviewed. | **YES** |
+| S5 | Run manual `Microsoft Store Submission (Manual Approval)` workflow with package run ID, exact version, typed `SUBMIT <version>` and approve protected environment. | Required reviewer/owner | Explicit human submission approval; no tag-triggered submission. Workflow reads Store Product ID `9N2LWF9TK7SW` from committed authoritative identity. | Workflow revalidates downloaded artifact, uploads draft `--noCommit`, commits and polls; certification status recorded. | **YES** |
+| S6 | Complete Store package install/launch/upgrade/uninstall QA and run Windows App Certification Kit with required elevation (currently WACK NOT EXECUTED on this host: appcert.exe requires elevation). | Owner/QA on clean Windows | Real Store-signed package/Store flight not available yet; unsigned ingestion package cannot be installed as Store-signed app. | QA evidence recorded; WACK results attached; Store listing accessible. | **YES** |
 
 ## 4. Completed by engineering (no owner action unless failure occurs)
 
-- Microsoft Store MSIX builder/validator tested with synthetic temporary identity:
-  4/4 Store tests passed; fixture validation 10 block-map files verified, unsigned,
-  version 1.0.1.0, SHA-256
-  `74075f148d7fa3b6d0d1838c8b84c8556e10da95897b3eead68cc9b18f5cb280`.
+- Authoritative Partner Center identity committed in `packaging/msix/store-identity.json`
+  and enforced against expected values; mismatched config/environment/manifest
+  identity is rejected.
+- Production-identity unsigned MSIX candidate built and validated locally:
+  2,880,391 bytes, x64, version 1.0.1.0, 10 block-map files verified, SHA-256
+  `82740514d637ed2c16ff864af64ccc1f0815687e96f6af7e9e25cf52de667271`;
+  `npm run test:store` 4/4 passed with official identity in temp directories.
+- Store listing materials prepared in `store-listing/`: listing copy, 300×300 icon,
+  four 1366×768 screenshots, privacy and age-rating notes. Privacy/support URLs
+  returned HTTP 200; Store URL returned HTTP 410/ProductNotFound.
 - Store-channel Windows binary built with `--features store-channel`; GitHub
   updater plugin disabled in that feature.
 - Dedicated Store package and manual submission workflows implemented and
   statically validated (4 workflows total), actionlint passed.
 - Release gate tests, Minisign tests, Rust default/Store tests, Clippy, fmt,
-  audit, SBOM generation, fixture MSIX tests, docs and reports completed.
+  audit, SBOM generation, official-identity MSIX tests, docs and reports completed.
+- WACK NOT EXECUTED (appcert.exe requires elevation); Store-signed install/launch
+  QA not executed; Store submission not performed.
 - No merge, tag, GitHub Release or Store submission performed.
 
 ## 5. Commands/verification the owner can use
@@ -73,15 +77,18 @@ npm run validate
 npm run check:secrets
 npm run test:store    # with EMUNSHI_TEST_BINARY_PATH set to Store-channel binary
 
-# Store preflight (set the public Partner Center variables first; never fake them)
+# Store preflight (uses the committed authoritative identity; no identity variables)
 npm run store:validate-identity
 npm run build:store
 npm run store:build
 ```
 
-Exact Partner Center navigation: **Workspaces → Apps and games → your app → Product
-management → Product identity** (also called App identity in some Microsoft docs).
-Copy `Package/Identity/Name` and `Package/Identity/Publisher` exactly.
+Authoritative identity committed from the owner-provided Product Identity page:
+`GYTechDigitalServicesSolu.e-MunshiDesktop` /
+`CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9`, PublisherDisplayName
+`GYTech | Digital Services Solutions`, Store Product ID `9N2LWF9TK7SW`. Any change
+to Partner Center identity must be reviewed and updated in code/config together;
+scripts fail closed on mismatch.
 
 See [docs/MICROSOFT_STORE.md](../../docs/MICROSOFT_STORE.md),
 [docs/RELEASE_CHECKLIST.md](../../docs/RELEASE_CHECKLIST.md) and prior direct-channel

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Windows MSIX packaging tests. They require a built store-channel Windows
- * executable and use a clearly synthetic identity only in a temporary directory.
- * No test package is ever placed under release/, store-msix/ or committed.
+ * executable and use the authoritative committed Partner Center identity.
+ * Packages are written only under temporary test directories and are never
+ * committed or submitted.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -18,9 +19,10 @@ const root = path.resolve(here, "..", "..", "..");
 const windows = process.platform === "win32";
 const buildScript = path.join(root, "scripts", "store", "build-msix.ps1");
 const validateScript = path.join(root, "scripts", "store", "validate-msix.ps1");
-const fixtureIdentity = "TestFixture.eMunshiDesktop";
-const fixturePublisher = "CN=Test Fixture Publisher (Synthetic Validation Only)";
-const fixtureDisplayName = "GYTech | Digital Services Solutions";
+const officialIdentity = "GYTechDigitalServicesSolu.e-MunshiDesktop";
+const officialPublisher = "CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9";
+const officialDisplayName = "GYTech | Digital Services Solutions";
+const officialStoreProductId = "9N2LWF9TK7SW";
 const binary = process.env.EMUNSHI_TEST_BINARY_PATH
   ? path.resolve(process.env.EMUNSHI_TEST_BINARY_PATH)
   : path.join(root, "src-tauri", "target", "release", "emunshi-desktop.exe");
@@ -41,21 +43,22 @@ const powershell = (script, args = [], env = {}) =>
   });
 const sha256 = (buffer) => crypto.createHash("sha256").update(buffer).digest("hex");
 const tempDirectory = (label) => fs.mkdtempSync(path.join(os.tmpdir(), `emunshi-${label}-`));
-const fixtureEnv = {
-  MSIX_PACKAGE_IDENTITY_NAME: fixtureIdentity,
-  MSIX_IDENTITY_PUBLISHER: fixturePublisher,
-  MSIX_PUBLISHER_DISPLAY_NAME: fixtureDisplayName,
-};
-
-test("Store MSIX build requires real Partner Center identity inputs", { skip: !windows }, () => {
-  const dir = tempDirectory("store-missing-identity");
+test("Store MSIX identity gate uses the authoritative Partner Center identity and rejects mismatched overrides", { skip: !windows }, () => {
+  const dir = tempDirectory("store-identity");
   try {
-    const result = powershell(buildScript, ["-OutputDir", dir, "-BinaryPath", binary, "-StoreChannelBinary"]);
+    const preflight = powershell(path.join(root, "scripts", "store", "validate-store-identity.ps1"));
+    assert.equal(preflight.status, 0, combined(preflight));
+    assert.match(combined(preflight), new RegExp(officialIdentity.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.match(combined(preflight), new RegExp(officialPublisher.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.match(combined(preflight), /GYTech \| Digital Services Solutions/);
+    assert.match(combined(preflight), /9N2LWF9TK7SW/);
+
+    const result = powershell(buildScript, ["-OutputDir", dir, "-BinaryPath", binary, "-StoreChannelBinary"], {
+      MSIX_PACKAGE_IDENTITY_NAME: "Wrong.Identity.Name",
+    });
     assert.notEqual(result.status, 0);
-    assert.match(combined(result), /OWNER INPUT REQUIRED/);
-    assert.match(combined(result), /MSIX_PACKAGE_IDENTITY_NAME/);
-    assert.match(combined(result), /MSIX_IDENTITY_PUBLISHER/);
-    assert.match(combined(result), /Partner Center/);
+    assert.match(combined(result), /does not match the authoritative Partner Center identity/);
+    assert.equal(fs.existsSync(path.join(dir, "e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix")), false);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -65,7 +68,7 @@ test("Store MSIX build refuses to package the direct-updater channel", { skip: !
   assert.ok(fs.existsSync(binary), `Store test binary is missing: ${binary}. Build it with 'npx tauri build --no-bundle --features store-channel' and/or set EMUNSHI_TEST_BINARY_PATH.`);
   const dir = tempDirectory("store-wrong-channel");
   try {
-    const result = powershell(buildScript, ["-OutputDir", dir, "-BinaryPath", binary], fixtureEnv);
+    const result = powershell(buildScript, ["-OutputDir", dir, "-BinaryPath", binary]);
     assert.notEqual(result.status, 0);
     assert.match(combined(result), /requires the store-channel binary/);
     assert.match(combined(result), /--features store-channel/);
@@ -79,7 +82,7 @@ test("Store MSIX build produces a validated unsigned x64 package with consistent
   assert.ok(fs.existsSync(binary), `Store test binary is missing: ${binary}. Build it with 'npx tauri build --no-bundle --features store-channel' and/or set EMUNSHI_TEST_BINARY_PATH.`);
   const dir = tempDirectory("store-valid");
   try {
-    const result = powershell(buildScript, ["-OutputDir", dir, "-BinaryPath", binary, "-StoreChannelBinary"], fixtureEnv);
+    const result = powershell(buildScript, ["-OutputDir", dir, "-BinaryPath", binary, "-StoreChannelBinary"]);
     assert.equal(result.status, 0, combined(result));
     assert.match(combined(result), /Microsoft Store MSIX package built and validated/);
 
@@ -91,9 +94,9 @@ test("Store MSIX build produces a validated unsigned x64 package with consistent
     assert.equal(validation.applicationVersion, "1.0.1");
     assert.equal(validation.msixVersion, "1.0.1.0");
     assert.equal(validation.architecture, "x64");
-    assert.equal(validation.packageIdentityName, fixtureIdentity);
-    assert.equal(validation.identityPublisher, fixturePublisher);
-    assert.equal(validation.publisherDisplayName, fixtureDisplayName);
+    assert.equal(validation.packageIdentityName, officialIdentity);
+    assert.equal(validation.identityPublisher, officialPublisher);
+    assert.equal(validation.publisherDisplayName, officialDisplayName);
     assert.equal(validation.unsigned, true);
     assert.equal(validation.storeWillResign, true);
     assert.deepEqual(validation.capabilities, ["runFullTrust"]);
@@ -107,6 +110,9 @@ test("Store MSIX build produces a validated unsigned x64 package with consistent
     assert.equal(metadata.unsigned, true);
     assert.match(metadata.updaterBehavior, /Microsoft Store managed/);
     assert.equal(metadata.msixSha256, validation.msixSha256);
+    assert.equal(metadata.storeProductId, officialStoreProductId);
+    assert.equal(metadata.packageFamilyName, "GYTechDigitalServicesSolu.e-MunshiDesktop_r3g84y9ehfmmt");
+    assert.equal(metadata.storeUrl, "https://apps.microsoft.com/detail/9N2LWF9TK7SW");
 
     const sumLines = fs.readFileSync(path.join(dir, "SHA256SUMS.txt"), "utf8")
       .trim().split(/\r?\n/);
@@ -125,14 +131,14 @@ test("Store MSIX validator rejects identity mismatch and package tampering", { s
   assert.ok(fs.existsSync(binary), `Store test binary is missing: ${binary}. Build it with 'npx tauri build --no-bundle --features store-channel' and/or set EMUNSHI_TEST_BINARY_PATH.`);
   const dir = tempDirectory("store-negative");
   try {
-    const result = powershell(buildScript, ["-OutputDir", dir, "-BinaryPath", binary, "-StoreChannelBinary"], fixtureEnv);
+    const result = powershell(buildScript, ["-OutputDir", dir, "-BinaryPath", binary, "-StoreChannelBinary"]);
     assert.equal(result.status, 0, combined(result));
     const msixPath = path.join(dir, "e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix");
     const validationArgs = (msix, identity) => [
       "-MsixPath", msix,
       "-ExpectedIdentityName", identity,
-      "-ExpectedPublisher", fixturePublisher,
-      "-ExpectedPublisherDisplayName", fixtureDisplayName,
+      "-ExpectedPublisher", officialPublisher,
+      "-ExpectedPublisherDisplayName", officialDisplayName,
       "-ExpectedVersion", "1.0.1.0",
       "-ExpectedAppVersion", "1.0.1",
     ];
@@ -145,7 +151,7 @@ test("Store MSIX validator rejects identity mismatch and package tampering", { s
     const bytes = fs.readFileSync(msixPath);
     bytes[Math.floor(bytes.length * 0.72)] ^= 0xff;
     fs.writeFileSync(tamperedPath, bytes);
-    negative = powershell(validateScript, validationArgs(tamperedPath, fixtureIdentity));
+    negative = powershell(validateScript, validationArgs(tamperedPath, officialIdentity));
     assert.notEqual(negative.status, 0);
     assert.match(combined(negative), /MakeAppx unpack\/validation rejected|SHA-256 mismatch|validation failed|corrupt/i);
   } finally {

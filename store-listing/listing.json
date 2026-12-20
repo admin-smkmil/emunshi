@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "status": "prepared_not_submitted",
+  "lastVerified": "2026-12-20",
+  "appName": "e-Munshi Desktop",
+  "publisher": "GYTech | Digital Services Solutions",
+  "identity": {
+    "packageIdentityName": "GYTechDigitalServicesSolu.e-MunshiDesktop",
+    "identityPublisher": "CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9",
+    "publisherDisplayName": "GYTech | Digital Services Solutions",
+    "storeProductId": "9N2LWF9TK7SW",
+    "packageFamilyName": "GYTechDigitalServicesSolu.e-MunshiDesktop_r3g84y9ehfmmt",
+    "storeUrl": "https://apps.microsoft.com/detail/9N2LWF9TK7SW"
+  },
+  "shortDescription": "Secure Windows desktop gateway to the official e-Munshi Digital Ecosystem for SMK Munshi Ibrahim. Opens the existing workspace in an isolated WebView2 window with connection diagnostics, settings and safe links.",
+  "fullDescription": "e-Munshi Desktop is the Windows companion for the existing e-Munshi Digital Ecosystem of SMK Munshi Ibrahim. It gives staff a focused native hub for launching the official e-Munshi website, checking connectivity and diagnostics, and managing local desktop preferences.\n\nThe desktop hub opens the official e-Munshi workspace at https://emunshi.great-site.net in a separate, restricted Microsoft Edge WebView2 window. Sign-in, optional MFA and optional DELIMa/Google sign-in continue to run on the existing school-owned system. The desktop shell does not create accounts, store passwords, change roles or replace the server-side permission model. What you can open remains determined by the existing e-Munshi roles and application access.\n\nThe Microsoft Store edition is kept up to date by Microsoft Store. The GitHub direct-download edition uses a separately signed installer and updater. Both editions preserve the same fixed production origin, secure WebView isolation and existing authentication flow. The app provides clear connection states, DNS/TCP/HTTPS diagnostics, safe external-link handling, single-instance behavior, optional Windows notifications and local session-data clearing.\n\ne-Munshi Desktop requires an existing e-Munshi account and an internet connection. Offline access to school records is not supported. School records, attendance, leave workflows, accounts and permissions remain on the existing production platform and are not stored in desktop settings.",
+  "features": [
+    "Dedicated Windows hub for the official e-Munshi workspace",
+    "Separate restricted WebView2 workspace with no desktop IPC capability",
+    "Existing authentication, MFA and optional DELIMa/Google login remain server-side",
+    "DNS, TCP and HTTPS connection diagnostics",
+    "Clear offline, service-issue and recovery states",
+    "Server-enforced RBAC and application access remain authoritative",
+    "Safe allowlisted external links and executable-download blocking",
+    "Settings saved per Windows user, including workspace auto-open and notifications",
+    "Single-instance behavior and remembered window state",
+    "Local session-data clearing from Settings",
+    "Microsoft Store-managed updates for the Store edition"
+  ],
+  "categoryRecommendation": {
+    "primary": "Education",
+    "secondary": "Productivity",
+    "rationale": "The app is a companion gateway to a school digital ecosystem used by staff and authorised school users; it is not a game or general entertainment app."
+  },
+  "supportedPlatforms": {
+    "packageArchitecture": "x64",
+    "packageMinimumWindowsVersion": "10.0.17763.0",
+    "packageMaximumWindowsVersionTested": "10.0.26100.0",
+    "description": "Designed for Windows 10 x64 (version 1809 or later) and Windows 11 x64; requires the Microsoft Edge WebView2 Runtime. Windows 11 includes WebView2; on Windows 10 the runtime is distributed and updated through Microsoft Edge/Windows Update.",
+    "qaStatus": "Real Store package install/launch upgrade QA not yet executed; see reports/dual-channel/MSIX_VALIDATION_REPORT.md"
+  },
+  "languages": ["English (en-us)"],
+  "websiteUrl": "https://github.com/admin-smkmil/emunshi",
+  "privacyPolicyUrl": "https://github.com/admin-smkmil/emunshi/blob/main/PRIVACY.md",
+  "supportUrl": "https://github.com/admin-smkmil/emunshi/blob/main/SUPPORT.md",
+  "supportEmail": "admin.smkmil@gmail.com",
+  "securityPolicyUrl": "https://github.com/admin-smkmil/emunshi/blob/main/SECURITY.md",
+  "releaseNotes": "Candidate 1.0.1 for Microsoft Store: first Store-channel MSIX release preparation with dedicated Windows hub, restricted e-Munshi workspace, connection diagnostics, Store-managed updates and the GYTech | Digital Services Solutions publisher brand. Requires an existing e-Munshi account; no offline school-record access.",
+  "assets": {
+    "icon300": "store-listing/assets/icon-300x300.png",
+    "screenshots": [
+      { "file": "store-listing/assets/screenshots/01-overview.png", "width": 1366, "height": 768, "caption": "Desktop hub with connection status and workspace access" },
+      { "file": "store-listing/assets/screenshots/02-diagnostics.png", "width": 1366, "height": 768, "caption": "DNS, TCP and verified HTTPS connection diagnostics" },
+      { "file": "store-listing/assets/screenshots/03-settings.png", "width": 1366, "height": 768, "caption": "Store-managed update status and local desktop preferences" },
+      { "file": "store-listing/assets/screenshots/04-about.png", "width": 1366, "height": 768, "caption": "Application information, publisher, privacy and support links" }
+    ]
+  },
+  "ageRating": {
+    "rating": "Not assigned here",
+    "ownerAction": "Complete the IARC age-rating questionnaire in Partner Center as the authorised account holder.",
+    "factsForQuestionnaire": [
+      "The app is an education/school-workplace portal companion; it is not a game.",
+      "No advertising is included by the desktop client.",
+      "No in-app purchases are implemented by the desktop client.",
+      "The desktop client does not host user-generated content or social features.",
+      "Users must have an existing authorised e-Munshi account; school content is served by the existing school-governed platform.",
+      "The app contains no gambling, alcohol, tobacco, violent or sexual content in its own UI."
+    ]
+  },
+  "pricingAndAvailability": "Owner decision in Partner Center; not set by engineering.",
+  "privacyDisclosureSummary": "The desktop client contains no analytics or telemetry SDK and collects no advertising identifier. It stores local settings, window state and WebView2 session data; it contacts the fixed e-Munshi production site for connectivity/diagnostics/workspace and (for GitHub direct installs only) GitHub Releases for update metadata. Microsoft Store editions do not perform GitHub update checks; Store handles updates. Full detail: privacyPolicyUrl.",
+  "listingPublicationStatus": "Prepared only. No Store submission was made. The public Store URL returned HTTP 410/ProductNotFound at the last verification, so the listing is not currently publicly available."
+}

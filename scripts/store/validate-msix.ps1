@@ -36,8 +36,8 @@ try {
     $config = Get-StorePackageConfig -Root $root
     $package = Get-Content -LiteralPath (Join-Path $root "package.json") -Raw -Encoding UTF8 | ConvertFrom-Json
 
+    $configuredIdentity = Get-StoreIdentity -Config $config
     if ([string]::IsNullOrWhiteSpace($ExpectedIdentityName) -or [string]::IsNullOrWhiteSpace($ExpectedPublisher)) {
-        $configuredIdentity = Get-StoreIdentity -Config $config
         $ExpectedIdentityName = $configuredIdentity.PackageIdentityName
         $ExpectedPublisher = $configuredIdentity.IdentityPublisher
         if ([string]::IsNullOrWhiteSpace($ExpectedPublisherDisplayName)) {

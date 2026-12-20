@@ -158,6 +158,9 @@ admin.smkmil@gmail.com
         packageIdentityName = $identity.PackageIdentityName
         identityPublisher = $identity.IdentityPublisher
         publisherDisplayName = $identity.PublisherDisplayName
+        storeProductId = $identity.StoreProductId
+        packageFamilyName = $identity.PackageFamilyName
+        storeUrl = $identity.StoreUrl
         msixFile = $msixName
         msixSha256 = $msixHash
         msixSizeBytes = (Get-Item -LiteralPath $msixPath).Length

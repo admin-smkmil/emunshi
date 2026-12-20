@@ -44,14 +44,10 @@ jobs:
       - name: Verify version constants and MSIX manifest template
         run: node scripts/verify-version.mjs
 
-      # Fail before installing dependencies or building if Partner Center identity
-      # variables are absent. These are public identity values, not secrets.
-      - name: "Store identity preflight (OWNER INPUT REQUIRED if variables are absent)"
+      # Fail before installing dependencies or building if the committed identity
+      # or any environment override differs from the authoritative Partner Center values.
+      - name: "Verify authoritative Store identity and SDK prerequisites"
         shell: pwsh
-        env:
-          MSIX_PACKAGE_IDENTITY_NAME: ${{ vars.MSIX_PACKAGE_IDENTITY_NAME }}
-          MSIX_IDENTITY_PUBLISHER: ${{ vars.MSIX_IDENTITY_PUBLISHER }}
-          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
         run: ./scripts/store/validate-store-identity.ps1
 
       - run: npm ci
@@ -68,10 +64,6 @@ jobs:
 
       - name: Build and independently validate unsigned Microsoft Store MSIX
         shell: pwsh
-        env:
-          MSIX_PACKAGE_IDENTITY_NAME: ${{ vars.MSIX_PACKAGE_IDENTITY_NAME }}
-          MSIX_IDENTITY_PUBLISHER: ${{ vars.MSIX_IDENTITY_PUBLISHER }}
-          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
         run: ./scripts/store/build-msix.ps1 -StoreChannelBinary -OutputDir store-msix
 
       - name: Show Store package metadata and checksums (no secrets)

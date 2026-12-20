@@ -1,0 +1,27 @@
+{
+    "schemaVersion":  1,
+    "builtAt":  "2026-12-20T14:03:11Z",
+    "application":  "e-Munshi Desktop",
+    "applicationVersion":  "1.0.1",
+    "msixVersion":  "1.0.1.0",
+    "architecture":  "x64",
+    "channel":  "microsoft-store",
+    "storeChannelBinary":  true,
+    "distributionChannel":  "store",
+    "packageIdentityName":  "GYTechDigitalServicesSolu.e-MunshiDesktop",
+    "identityPublisher":  "CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9",
+    "publisherDisplayName":  "GYTech | Digital Services Solutions",
+    "storeProductId":  "9N2LWF9TK7SW",
+    "packageFamilyName":  "GYTechDigitalServicesSolu.e-MunshiDesktop_r3g84y9ehfmmt",
+    "storeUrl":  "https://apps.microsoft.com/detail/9N2LWF9TK7SW",
+    "msixFile":  "e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix",
+    "msixSha256":  "82740514d637ed2c16ff864af64ccc1f0815687e96f6af7e9e25cf52de667271",
+    "msixSizeBytes":  2880391,
+    "unsigned":  true,
+    "storeWillResign":  true,
+    "validationReport":  "msix-validation.json",
+    "capabilities":  [
+                         "runFullTrust"
+                     ],
+    "updaterBehavior":  "Microsoft Store managed; GitHub/NSIS Tauri updater plugin not registered in this build"
+}

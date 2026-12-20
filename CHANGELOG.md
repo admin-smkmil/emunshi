@@ -35,6 +35,15 @@ No unreleased changes are recorded yet.
   tag-triggered submission.
 - CycloneDX 1.5 SBOM generation from the locked npm and Cargo dependency graphs,
   plus a dual-channel readiness, Store and owner-action evidence package.
+- Authoritative Microsoft Partner Center Store identity committed in
+  `packaging/msix/store-identity.json` (Package/Identity/Name
+  `GYTechDigitalServicesSolu.e-MunshiDesktop`, Identity Publisher
+  `CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9`, Store Product ID `9N2LWF9TK7SW`),
+  with fail-closed config/environment/manifest identity checks.
+- Production-identity unsigned MSIX candidate build/validation evidence and
+  prepared Microsoft Store listing materials, including 1366×768 screenshots,
+  300×300 icon, descriptions, feature list, category recommendation, privacy and
+  age-rating preparation notes.
 
 ### Changed
 
@@ -67,11 +76,12 @@ No unreleased changes are recorded yet.
   the repository owner supplies it and approves the release environment.
 - Physical installation, upgrade and uninstallation validation of a trusted signed
   installer has not been performed.
-- Partner Center package identity (`MSIX_PACKAGE_IDENTITY_NAME`,
-  `MSIX_IDENTITY_PUBLISHER`), Store product ID and Partner Center API credentials
-  are not configured, so no real-identity MSIX Store artifact or submission has
-  been produced. The MSIX pipeline has been exercised with a synthetic temporary
-  test identity only.
+- The Microsoft Store API credentials (`MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`,
+  `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`) and protected `microsoft-store`
+  environment are not configured; no Store submission or Store-certified package
+  has been produced. The unsigned production-identity MSIX candidate has not been
+  installed/launched from a Store-signed package, WACK could not run without
+  elevation, and the Store listing/age rating/legal fields remain owner actions.
 
 ## [1.0.0] - 2026-12-20
 

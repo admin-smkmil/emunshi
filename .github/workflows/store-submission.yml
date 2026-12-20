@@ -51,7 +51,6 @@ jobs:
           PACKAGE_RUN_ID: ${{ inputs.package_run_id }}
           APP_VERSION: ${{ inputs.app_version }}
           CONFIRMATION: ${{ inputs.confirmation }}
-          STORE_PRODUCT_ID: ${{ vars.STORE_PRODUCT_ID }}
           MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
           MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
           MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
@@ -65,8 +64,9 @@ jobs:
           if ($env:CONFIRMATION -cne "SUBMIT $($env:APP_VERSION)") {
             throw "Store submission not confirmed. Type exactly 'SUBMIT $($env:APP_VERSION)' in the confirmation input."
           }
-          if ([string]::IsNullOrWhiteSpace($env:STORE_PRODUCT_ID)) {
-            throw "OWNER INPUT REQUIRED: repository variable STORE_PRODUCT_ID (Partner Center Store ID) is missing."
+          $identity = Get-Content packaging/msix/store-identity.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          if ([string]$identity.storeProductId -cne "9N2LWF9TK7SW") {
+            throw "Authoritative Store Product ID in packaging/msix/store-identity.json does not match 9N2LWF9TK7SW."
           }
           $missing = @()
           foreach ($name in @("MSSTORE_TENANT_ID", "MSSTORE_SELLER_ID", "MSSTORE_CLIENT_ID", "MSSTORE_CLIENT_SECRET")) {
@@ -104,6 +104,12 @@ jobs:
           if ($metadata.unsigned -ne $true -or $metadata.storeChannelBinary -ne $true) {
             throw "Downloaded artifact is not an unsigned Store-channel package; refusing Store submission."
           }
+          $identity = Get-Content packaging/msix/store-identity.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          if ([string]$metadata.storeProductId -cne [string]$identity.storeProductId -or
+              [string]$metadata.packageIdentityName -cne [string]$identity.identityName -or
+              [string]$metadata.identityPublisher -cne [string]$identity.identityPublisher) {
+            throw "Downloaded Store artifact identity/Store Product ID does not match the authoritative committed identity."
+          }
           $sums = Get-Content store-submission/downloaded/SHA256SUMS.txt -Encoding UTF8
           foreach ($line in $sums) {
             if ([string]::IsNullOrWhiteSpace($line)) { continue }
@@ -116,10 +122,6 @@ jobs:
 
       - name: Independently revalidate the downloaded MSIX identity, manifest and block map
         shell: pwsh
-        env:
-          MSIX_PACKAGE_IDENTITY_NAME: ${{ vars.MSIX_PACKAGE_IDENTITY_NAME }}
-          MSIX_IDENTITY_PUBLISHER: ${{ vars.MSIX_IDENTITY_PUBLISHER }}
-          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
         run: |
           $metadata = Get-Content store-submission/downloaded/store-package.json -Raw -Encoding UTF8 | ConvertFrom-Json
           $msix = Join-Path "store-submission/downloaded" $metadata.msixFile
@@ -143,21 +145,19 @@ jobs:
 
       - name: Upload approved MSIX into a draft Store submission (not committed yet)
         shell: pwsh
-        env:
-          STORE_PRODUCT_ID: ${{ vars.STORE_PRODUCT_ID }}
         run: |
+          $identity = Get-Content packaging/msix/store-identity.json -Raw -Encoding UTF8 | ConvertFrom-Json
           $metadata = Get-Content store-submission/downloaded/store-package.json -Raw -Encoding UTF8 | ConvertFrom-Json
           $msix = Join-Path "store-submission/downloaded" $metadata.msixFile
-          & msstore publish $env:GITHUB_WORKSPACE --inputFile $msix --appId $env:STORE_PRODUCT_ID --noCommit
+          & msstore publish $env:GITHUB_WORKSPACE --inputFile $msix --appId $identity.storeProductId --noCommit
           if ($LASTEXITCODE -ne 0) { throw "Uploading the approved Store MSIX draft failed. No Store submission was published by this step." }
 
       - name: Commit the approved Store submission and poll certification status
         shell: pwsh
-        env:
-          STORE_PRODUCT_ID: ${{ vars.STORE_PRODUCT_ID }}
         run: |
           $ErrorActionPreference = "Stop"
-          & msstore submission publish $env:STORE_PRODUCT_ID
+          $identity = Get-Content packaging/msix/store-identity.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          & msstore submission publish $identity.storeProductId
           if ($LASTEXITCODE -ne 0) { throw "Store submission commit failed." }
-          & msstore submission poll $env:STORE_PRODUCT_ID
+          & msstore submission poll $identity.storeProductId
           if ($LASTEXITCODE -ne 0) { throw "Store submission status polling failed after commit; check Partner Center." }

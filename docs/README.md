@@ -17,6 +17,7 @@ installation and features.
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Detailed contributor workflow and change requirements |
 | [RELEASE_PROCESS.md](RELEASE_PROCESS.md) | One-time repo setup, signing secrets, version/tag/release runbook, verification, rollback |
 | [MICROSOFT_STORE.md](MICROSOFT_STORE.md) | Microsoft Store MSIX tool evaluation, Partner Center identity, Store packaging/submission workflows, signing separation and checklist |
+| [Store listing preparation](../store-listing/README.md) | Copy-ready Store listing text, screenshots, icon, privacy and age-rating notes (not submitted) |
 | [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) | Combined GitHub Releases and Microsoft Store pre-publication checklist |
 | [SBOM.md](SBOM.md) | CycloneDX SBOM generation, scope and limitations |
 | [PRIVACY.md](PRIVACY.md) | Technical storage/network reference for the desktop client |

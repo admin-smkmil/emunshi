@@ -4,11 +4,11 @@ This directory contains the non-secret packaging inputs for the Microsoft Store
 MSIX channel.
 
 - `Package.appxmanifest.template.xml` is a desktop-bridge (full-trust packaged
-  classic app) manifest template. Identity name and publisher are **not**
-  committed: they must come from Partner Center via repository Actions variables
-  `MSIX_PACKAGE_IDENTITY_NAME` and `MSIX_IDENTITY_PUBLISHER`.
-- `store-package.json` records the known product display name, publisher display
-  name (`GYTech | Digital Services Solutions`), package application id,
+  classic app) manifest template. `store-identity.json` holds the authoritative
+  owner-provided Partner Center identity; scripts compare it to hardcoded expected
+  values and reject any differing config/env/manifest identity.
+- `store-package.json` records the product display name, publisher display name
+  (`GYTech | Digital Services Solutions`), package application id,
   executable name, supported Windows versions, required icon assets and
   resource files.
 - The build script `scripts/store/build-msix.ps1` renders the manifest into an

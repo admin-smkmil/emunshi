@@ -2,11 +2,12 @@
 <#
 Shared helpers for the Microsoft Store MSIX (desktop-bridge) channel.
 
-No Store identity is stored in source. Package/Identity/Name and
-Package/Identity/Publisher must come from Partner Center through repository
-Actions variables. The package is intentionally unsigned for Store submission;
-Microsoft Store re-signs it during publishing. This is separate from the
-Authenticode signing required for GitHub direct-download installers.
+The authoritative Partner Center identity is committed in
+packaging/msix/store-identity.json. This helper also holds the expected values and
+rejects any config/env/manifest identity that differs. The package is intentionally
+unsigned for Store submission; Microsoft Store re-signs it during publishing. This
+is separate from the Authenticode signing required for GitHub direct-download
+installers.
 #>
 Set-StrictMode -Version Latest
 
@@ -69,43 +70,81 @@ function Get-StorePackageConfig {
     if ($config.language -notmatch '^[A-Za-z]{2,3}-[A-Za-z]{2,4}$') {
         throw "packaging/msix/store-package.json language must be a BCP-47 language tag such as en-us."
     }
+    $official = Get-AuthoritativeStoreIdentity
+    if ([string]$config.displayName -cne $official.ApplicationDisplayName) {
+        throw "packaging/msix/store-package.json displayName must match the authoritative Store application display name '$($official.ApplicationDisplayName)'."
+    }
+    if ([string]$config.publisherDisplayName -cne $official.PublisherDisplayName) {
+        throw "packaging/msix/store-package.json publisherDisplayName must match the authoritative PublisherDisplayName '$($official.PublisherDisplayName)'."
+    }
     return $config
 }
 
+function Get-AuthoritativeStoreIdentity {
+    return [pscustomobject]@{
+        ApplicationDisplayName = "e-Munshi Desktop"
+        IdentityName           = "GYTechDigitalServicesSolu.e-MunshiDesktop"
+        IdentityPublisher      = "CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9"
+        PublisherDisplayName   = "GYTech | Digital Services Solutions"
+        StoreProductId         = "9N2LWF9TK7SW"
+        PackageFamilyName      = "GYTechDigitalServicesSolu.e-MunshiDesktop_r3g84y9ehfmmt"
+        StoreUrl               = "https://apps.microsoft.com/detail/9N2LWF9TK7SW"
+    }
+}
+
 function Get-StoreIdentity {
-    param([Parameter(Mandatory = $true)]$Config)
-    $name = [Environment]::GetEnvironmentVariable("MSIX_PACKAGE_IDENTITY_NAME")
-    $publisher = [Environment]::GetEnvironmentVariable("MSIX_IDENTITY_PUBLISHER")
-    $displayName = [Environment]::GetEnvironmentVariable("MSIX_PUBLISHER_DISPLAY_NAME")
-    $missing = @()
-    if ([string]::IsNullOrWhiteSpace($name)) { $missing += "MSIX_PACKAGE_IDENTITY_NAME" }
-    if ([string]::IsNullOrWhiteSpace($publisher)) { $missing += "MSIX_IDENTITY_PUBLISHER" }
-    if ($missing.Count -gt 0) {
-        throw ("OWNER INPUT REQUIRED: Store package identity is not configured. Missing repository Actions variable(s): " +
-            ($missing -join ", ") +
-            ". Copy the exact values from Partner Center > Apps and features > your app > Product management > App identity " +
-            "('Package/Identity/Name' and 'Package/Identity/Publisher'). They cannot be fabricated from the product or publisher display name. " +
-            "The independent MSIX build scripts are ready; identity-dependent packaging/submission is blocked only on these owner inputs.")
+    param(
+        [Parameter(Mandatory = $true)]$Config,
+        [string]$Root = ""
+    )
+    if ([string]::IsNullOrWhiteSpace($Root)) { $Root = Get-MsixRepositoryRoot }
+    $official = Get-AuthoritativeStoreIdentity
+    $identityPath = Join-Path $Root "packaging\msix\store-identity.json"
+    if (-not (Test-Path -LiteralPath $identityPath -PathType Leaf)) {
+        throw "Authoritative Store identity file is missing: packaging/msix/store-identity.json"
     }
-    $name = $name.Trim()
-    $publisher = $publisher.Trim()
-    if ($name -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{2,49}$' -or $name -match '\{\{') {
-        throw "MSIX_PACKAGE_IDENTITY_NAME is not a valid Partner Center package identity name (3-50 characters; letters, digits, '.', '_' or '-')."
+    $configured = Get-Content -LiteralPath $identityPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $checks = @(
+        @("identityName", $official.IdentityName),
+        @("identityPublisher", $official.IdentityPublisher),
+        @("publisherDisplayName", $official.PublisherDisplayName),
+        @("applicationDisplayName", $official.ApplicationDisplayName),
+        @("storeProductId", $official.StoreProductId),
+        @("packageFamilyName", $official.PackageFamilyName),
+        @("storeUrl", $official.StoreUrl)
+    )
+    foreach ($pair in $checks) {
+        $configuredProperty = $configured.PSObject.Properties[$pair[0]]
+        $configuredValue = if ($null -eq $configuredProperty) { "" } else { [string]$configuredProperty.Value }
+        if ($configuredValue -cne [string]$pair[1]) {
+            throw "packaging/msix/store-identity.json field '$($pair[0])' does not match the authoritative Partner Center identity. Refusing to package with a different identity."
+        }
     }
-    if ($publisher -notmatch '^CN=' -or $publisher -match '[\r\n]' -or $publisher -match '\{\{') {
-        throw "MSIX_IDENTITY_PUBLISHER must be the exact Partner Center identity publisher distinguished name (expected to start with CN=)."
+    # Backwards-compatible environment overrides are accepted only when identical
+    # to the authoritative values. They can never substitute a different identity.
+    $overrideChecks = @(
+        @("MSIX_PACKAGE_IDENTITY_NAME", $official.IdentityName),
+        @("MSIX_IDENTITY_PUBLISHER", $official.IdentityPublisher),
+        @("MSIX_PUBLISHER_DISPLAY_NAME", $official.PublisherDisplayName)
+    )
+    foreach ($pair in $overrideChecks) {
+        $value = [Environment]::GetEnvironmentVariable($pair[0])
+        if (-not [string]::IsNullOrWhiteSpace($value) -and $value.Trim() -cne [string]$pair[1]) {
+            throw "$($pair[0]) does not match the authoritative Partner Center identity. Refusing to package or submit with a different identity."
+        }
     }
-    if ([string]::IsNullOrWhiteSpace($displayName)) {
-        $displayName = [string]$Config.publisherDisplayName
-    }
-    $displayName = $displayName.Trim()
-    if ($displayName -match '[\r\n]' -or $displayName -match '\{\{') {
-        throw "MSIX_PUBLISHER_DISPLAY_NAME contains invalid characters or an unresolved placeholder."
+    if ([string]$Config.displayName -cne $official.ApplicationDisplayName -or
+        [string]$Config.publisherDisplayName -cne $official.PublisherDisplayName) {
+        throw "Store package config does not match the authoritative Store display name or PublisherDisplayName."
     }
     return [pscustomobject]@{
-        PackageIdentityName = $name
-        IdentityPublisher   = $publisher
-        PublisherDisplayName = $displayName
+        PackageIdentityName  = $official.IdentityName
+        IdentityPublisher    = $official.IdentityPublisher
+        PublisherDisplayName = $official.PublisherDisplayName
+        ApplicationDisplayName = $official.ApplicationDisplayName
+        StoreProductId       = $official.StoreProductId
+        PackageFamilyName    = $official.PackageFamilyName
+        StoreUrl             = $official.StoreUrl
     }
 }
 

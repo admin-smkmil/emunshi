@@ -15,10 +15,13 @@ validated for two separate release channels:
 2. **Microsoft Store** — new unsigned x64 desktop-bridge MSIX packaging using stable
    Windows SDK MakeAppx/MakePri, strict identity/manifest/block-map validation, a
    Store-channel binary that disables the GitHub/NSIS updater, a dedicated Store
-   package workflow and a manual protected Store submission workflow. Engineering
-   and synthetic-fixture validation are complete; actual packaging/submission is
-   blocked only on Partner Center package identity, Store product/Entra ID
-   configuration, protected environment and owner approval.
+   package workflow and a manual protected Store submission workflow. The
+   authoritative owner-provided Partner Center identity is committed and
+   fail-closed; a production-identity unsigned MSIX candidate is built and
+   validated locally, and Store listing materials are prepared. Actual
+   submission/certification is blocked only on Store API Entra ID credentials,
+   protected environment/owner submission approval, listing/legal/rating decisions,
+   WACK elevation/QA and Microsoft certification.
 
 No merge, production tag, GitHub Release, Microsoft Store submission, or production
 web/database change was performed. Existing v1.0.0 history is untouched.
@@ -68,9 +71,10 @@ web/database change was performed. Existing v1.0.0 history is untouched.
   regression test; distribution-aware mock.
 - `src-tauri/tauri.conf.json` — bundle publisher brand `GYTech | Digital Services Solutions`
   (copyright/licence ownership remains SMK Munshi Ibrahim).
-- `packaging/msix/store-package.json`,
+- `packaging/msix/store-identity.json`, `packaging/msix/store-package.json`,
   `packaging/msix/Package.appxmanifest.template.xml`, `packaging/msix/README.md` —
-  MSIX manifest/config inputs with identity placeholders (no fake identity).
+  authoritative owner-provided Partner Center identity and MSIX manifest/config
+  inputs; config/environment/manifest identity mismatches fail closed.
 - `scripts/store/MsixTools.ps1` — SDK tool discovery, identity/config validation,
   MSIX version mapping, manifest rendering, icon validation and shared helpers.
 - `scripts/store/validate-store-identity.ps1` — fail-closed Partner Center identity
@@ -79,21 +83,27 @@ web/database change was performed. Existing v1.0.0 history is untouched.
   MakePri resources, MakeAppx pack, independent validation, metadata/checksums.
 - `scripts/store/validate-msix.ps1` — unpack validation, manifest/identity/capability/
   icon/executable/resource/block-map checks and unsigned Store state.
-- `scripts/store/tests/store.test.mjs` — 4 Windows MSIX fixture/negative tests.
+- `scripts/store/tests/store.test.mjs` — 4 official-identity MSIX build/negative tests
+  in temporary directories.
 - `.github/workflows/store-package.yml` — dedicated Store MSIX build workflow.
 - `.github/workflows/store-submission.yml` — manual protected Store submission workflow.
-- `.github/workflows/ci.yml` — Store feature tests/build and MSIX fixture test in CI.
+- `.github/workflows/ci.yml` — Store feature tests/build and official-identity MSIX
+  tests in CI.
 - `scripts/release/validate-workflows.mjs` — 4-workflow strict contract validation.
 - `scripts/verify-version.mjs` — store manifest template placeholder validation.
 - `scripts/generate-sbom.mjs` — CycloneDX 1.5 SBOM generator.
 - `package.json` — Store build/validate/test and SBOM scripts.
 - `.gitignore` — ignores root `/store-msix/` and `/store-submission/` outputs.
+- `store-listing/` — Store listing copy (listing.json/README.md), 300×300 icon, four
+  1366×768 screenshots, privacy questionnaire and age-rating preparation notes.
 - `docs/*`, `README.md`, `CHANGELOG.md`, PRIVACY/SECURITY/SUPPORT/third-party docs —
   see section I.
 - `scripts/release/tests/release.test.mjs` — version fixture updated for Store
   manifest template (existing release gates retained).
+- `tests/store-listing.spec.ts` — capture Store listing screenshots on demand.
 - `reports/dual-channel/*` — this report, owner actions, MSIX validation report,
-  synthetic fixture validation JSON and SBOM.
+  production-identity candidate validation/metadata JSON and SBOM; Store listing
+  materials including listing copy, screenshots, icon and privacy/age-rating notes.
 - `reports/release-remediation/*` — prior direct-channel audit/signing/workflow/QA
   reports remain in place and accurate for the GitHub direct channel.
 
@@ -141,38 +151,47 @@ web/database change was performed. Existing v1.0.0 history is untouched.
   succeeded; binary unsigned and therefore **not** staged/released. The direct
   signed NSIS candidate cannot be produced until Authenticode credentials exist;
   this report makes no claim of a signed direct installer.
-- MSIX fixture output (temporary directory, not committed/released):
-  `emunshi-msix-fixture-evidence/e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix`,
-  2,880,356 bytes, SHA-256
-  `74075f148d7fa3b6d0d1838c8b84c8556e10da95897b3eead68cc9b18f5cb280`,
-  version 1.0.1.0 x64, 10 block-map files verified, unsigned by publisher. Identity
-  is the synthetic fixture identity, not a Store identity.
-- Actual real-identity MSIX artifact: **NOT PRODUCED** (owner identity missing).
+- Production-identity MSIX candidate (ignored staging `store-msix/`, not committed
+  to Git, not submitted): `e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix`,
+  2,880,391 bytes, SHA-256
+  `82740514d637ed2c16ff864af64ccc1f0815687e96f6af7e9e25cf52de667271`,
+  version 1.0.1.0 x64, 10 block-map files verified, unsigned by publisher for
+  Microsoft Store re-signing. Identity:
+  `GYTechDigitalServicesSolu.e-MunshiDesktop` /
+  `CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9` /
+  `GYTech | Digital Services Solutions`.
 - Real signed direct installer/portable ZIP: **NOT PRODUCED** (Authenticode missing).
 
 ## F. Microsoft Store
 
-- **MSIX status:** engineering complete and fixture-validated; real-identity package
-  owner input required; no submission.
+- **MSIX status:** engineering complete; production-identity unsigned candidate
+  built and validated; no submission/certification.
 - **Manifest validation:** validator checks identity/publisher/version/x64,
   DisplayName/PublisherDisplayName/Description/Logo, language, Windows.Desktop
   dependency range, exactly `runFullTrust`, one application/entry point/exe, icons
   and dimensions, resources, executable PE version, full-file block-map SHA-256 and
   absence of `AppxSignature.p7x`.
-- **Package identity status:** **OWNER INPUT REQUIRED**. No
-  `MSIX_PACKAGE_IDENTITY_NAME`/`MSIX_IDENTITY_PUBLISHER` exists in repo,
-  environment, local Store/WinApp config, GitHub variables/secrets. No value was
-  fabricated. Known PublisherDisplayName:
-  `GYTech | Digital Services Solutions`.
-- **Store product/credentials:** `STORE_PRODUCT_ID`, `MSSTORE_*` secrets absent;
-  protected `microsoft-store` environment absent; Partner Center first publication
-  not completed.
+- **Package identity status:** **PASS** — authoritative owner-provided values are
+  committed in `packaging/msix/store-identity.json` and enforced against expected
+  values (`GYTechDigitalServicesSolu.e-MunshiDesktop`,
+  `CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9`, `GYTech | Digital Services Solutions`,
+  Store Product ID `9N2LWF9TK7SW`, PFN `..._r3g84y9ehfmmt`). Config, environment
+  or manifest identity mismatches fail closed.
+- **Store product/credentials:** Store product identity is reserved; public Store
+  URL returned HTTP 410/ProductNotFound at last check. `MSSTORE_*` Entra ID
+  secrets and protected `microsoft-store` environment are absent; Store listing/
+  legal/rating/pricing fields and submission/certification remain owner actions.
 - **Store workflows:** package workflow builds unsigned Store candidate only;
   submission workflow is manual-only, protected, typed-confirmation and artifact
   exact-commit revalidated. Tag push never submits.
-- **Store QA/WACK:** not performed for real Store package (none exists); fixture
-  packaging/validation passed; Store-channel binary build passed. WACK executable is
-  present on host but no real package to certify.
+- **Store QA/WACK:** **NOT EXECUTED** — `appcert.exe` failed to start with
+  `The requested operation requires elevation`; no elevation bypass used. Store-
+  signed clean install/launch/upgrade/uninstall QA not executed (unsigned ingestion
+  package; no Store-certified package or flight yet). Store-channel build and MSIX
+  fixture/real-identity candidate validation passed.
+- **Store listing:** materials prepared in `store-listing/` (copy, 300×300 icon,
+  four 1366×768 screenshots, privacy/age-rating notes); not submitted. Privacy and
+  support URLs returned HTTP 200 at last check.
 - Detailed evidence: `reports/dual-channel/MSIX_VALIDATION_REPORT.md` and
   `docs/MICROSOFT_STORE.md`.
 
@@ -193,12 +212,13 @@ web/database change was performed. Existing v1.0.0 history is untouched.
 - Dependency audits: `npm audit --audit-level=high` — 0 vulnerabilities; `cargo audit`
   exit 0 with 4 existing unmaintained warnings (`chrono`, `zbus_names`, `zvariant`,
   `zvariant_derive`); SBOM generated with 770 components (271 npm, 499 cargo).
-- Secret scan passed across 132 project text files in the final pre-push validation
+- Secret scan passed across 140 project text files in the final pre-push validation
   run. No credentials/keys/PFX added.
-- Outstanding risks/blockers: owner credentials/identity/approvals; real signed
-  direct installer QA and real-identity Store package QA; Store listing privacy/
-  legal/age-rating/pricing fields owner-confirmed; placeholder Store package cannot
-  be submitted; GitHub direct release remains blocked independent of Store success.
+- Outstanding risks/blockers: owner Authenticode credentials/approvals and Store
+  API credentials/approvals; real signed direct installer QA and Store-signed
+  install/launch/WACK QA not executed; Store listing privacy/legal/age-rating/
+  pricing fields owner-confirmed; Microsoft Store submission/certification not
+  performed; GitHub direct release remains blocked independent of Store success.
 
 ## H. Testing
 
@@ -211,19 +231,23 @@ PR CI for final commit):
 - `npm test` — 13 Vitest passed, 0 failed (incl. Store update channel test); 8
   release-gate tests passed.
 - `npm run test:store` (with Store-channel binary path) — **4 passed, 0 failed**
-  (missing identity, direct-channel refusal, full fixture build/validate/hashes,
-  identity mismatch + package tampering).
+  (authoritative identity gate/mismatched override rejection, direct-channel
+  refusal, production-identity build/validate/hashes in temp dirs, identity
+  mismatch + package tampering).
 - `npx tauri build --no-bundle --features store-channel` — passed (3m44s).
 - `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings` —
   passed.
 - `cargo test` — 15 passed, 0 failed, 1 ignored; `cargo test --features store-channel`
   — 15 passed, 0 failed, 1 ignored; live production probe — 1 passed.
-- `npm run test:ui` — 6 passed, 1 skipped (manual screenshot capture).
+- `npm run test:ui` — 6 passed, 2 skipped (manual README and Store screenshot capture specs).
 - `npm run release:lint-workflows` — passed; `actionlint` across 4 workflows — exit 0.
 - `npm run check:secrets` — passed; `npm audit` — 0 vulnerabilities.
 - `npm run sbom` — passed, 770 components; CycloneDX 1.5.
-- Real Partner Center identity packaging, Store submission, WACK and Store install QA
-  — **NOT PERFORMED** (owner inputs/approval absent).
+- Production-identity unsigned MSIX candidate built/validated locally (2,880,391
+  bytes; SHA-256 `82740514d637ed2c16ff864af64ccc1f0815687e96f6af7e9e25cf52de667271`);
+  Store submission/certification — **NOT PERFORMED**; WACK and Store-signed
+  install/launch/upgrade/uninstall QA — **NOT EXECUTED** (WACK requires elevation;
+  no Store-certified package/flight).
 - Real signed direct installer physical QA — **NOT PERFORMED** (no trusted
   Authenticode candidate). Existing unsigned candidate QA not claimed.
 
@@ -238,7 +262,10 @@ Completed/updated: `README.md`, `CHANGELOG.md`, `docs/MICROSOFT_STORE.md`,
 existing CODE_OF_CONDUCT/CONTRIBUTING retained. Reports:
 `reports/dual-channel/FINAL_ENGINEERING_REPORT.md`,
 `OWNER_ACTION_REQUIRED.md`, `MSIX_VALIDATION_REPORT.md`,
-`MSIX_SYNTHETIC_FIXTURE_VALIDATION.json`, `SBOM.cdx.json`.
+`MSIX_PRODUCTION_CANDIDATE_VALIDATION.json`,
+`MSIX_PRODUCTION_CANDIDATE_METADATA.json`, `SBOM.cdx.json`; Store listing materials
+in `store-listing/` (listing.json, README.md, privacy/age-rating notes, 300×300
+icon and four 1366×768 screenshots).
 SBOM describes generated dependency/licence inventory; `THIRD_PARTY_NOTICES.md` and
 `LICENSE` remain legal source of truth.
 
@@ -254,13 +281,14 @@ permissions, verification and why each blocks is in
   `TAURI_SIGNING_*` secrets via Gate 2b; protect `release` environment; set
   `RELEASE_AUTHORIZATION` only after QA; merge PR, create new tag, run signed build
   and complete signed-installer QA.
-- **Microsoft Store channel:** reserve/create product and complete first publication
-  in Partner Center; copy exact `Package/Identity/Name` and
-  `Package/Identity/Publisher` into `MSIX_PACKAGE_IDENTITY_NAME` and
-  `MSIX_IDENTITY_PUBLISHER`; confirm display name; set `STORE_PRODUCT_ID`; configure
-  Entra ID `MSSTORE_*` secrets; create protected `microsoft-store` environment;
-  build real-identity Store package, review artifact/validation, run manual
-  approved submission and complete Store install/launch/WACK QA.
+- **Microsoft Store channel:** the authoritative identity is already committed and
+  fail-closed; no identity variables or Store Product ID variable are needed.
+  Configure Entra ID `MSSTORE_*` secrets; create protected `microsoft-store`
+  environment; complete/confirm Partner Center listing, legal/age-rating/pricing
+  fields and first publication where required; run the Store package workflow on
+  the approved commit, review the production-identity artifact/validation, run the
+  manual approved submission workflow, and complete elevated WACK plus Store-signed
+  install/launch/QA and certification polling.
 - **Common:** owner/admin merges PR #9; no auto-merge; no tag/release/submission by
   this agent. `gytech2026` has `admin=false` and cannot configure secrets/variables/
   environments or Partner Center identity.
@@ -269,9 +297,10 @@ permissions, verification and why each blocks is in
 
 **ENGINEERING COMPLETE — EXTERNAL OWNER ACTION REQUIRED.**
 
-All technically executable engineering, builds, tests, documentation and fixture
-validation are complete. Remaining work is owner-controlled signing material,
-Partner Center identity/product/API configuration, protected approvals, new tag and
-physical QA. Nothing in this report should be read as a claim that an Authenticode-
-signed installer, real-identity Store package, GitHub Release, or Store submission
-exists.
+All technically executable engineering, builds, tests, documentation, production-
+identity MSIX candidate validation and Store listing preparation are complete.
+Remaining work is owner-controlled Authenticode signing material, Store API
+credentials/listing/legal/rating decisions, protected approvals, new tag,
+elevated WACK/Store-signed QA and Microsoft Store certification. Nothing in this
+report should be read as a claim that an Authenticode-signed installer, a
+Store-certified/published package, GitHub Release, or Store submission exists.

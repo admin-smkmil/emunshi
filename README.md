@@ -30,9 +30,13 @@
 > - **Microsoft Store (unsigned MSIX):** stable Microsoft MakeAppx/MakePri
 >   packaging, strict manifest/identity/block-map validation, Store-channel build
 >   with GitHub updater disabled, dedicated package workflow and a manual,
->   environment-gated submission workflow. Engineering and synthetic-fixture tests
->   are complete; actual packaging/submission is **OWNER INPUT REQUIRED** for
->   Partner Center package identity and Store API configuration.
+>   environment-gated submission workflow. The authoritative owner-provided
+>   Partner Center identity is committed and fail-closed
+>   (`GYTechDigitalServicesSolu.e-MunshiDesktop` / `CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9`,
+>   Store Product ID `9N2LWF9TK7SW`). A production-identity unsigned MSIX candidate
+>   is built and validated locally; actual Store submission remains **OWNER ACTION
+>   REQUIRED** for Store API credentials, protected approval, Store listing/legal/
+>   rating confirmation and Microsoft certification.
 >
 > No unsigned or self-signed installer is treated as an Authenticode-signed
 > direct-download release. Store packages are unsigned by the publisher because
@@ -162,14 +166,18 @@ Get-AuthenticodeSignature .\e-Munshi-Desktop-<version>-windows-x64-setup.exe |
 
 ### Microsoft Store channel
 
-The Store edition is planned as an unsigned x64 MSIX desktop-bridge package
+The Store edition is an unsigned x64 MSIX desktop-bridge package
 (`e-Munshi-Desktop-<version>-windows-x64-store-unsigned.msix`). Microsoft Store
 re-signs the package after certification, so a publisher CA certificate is not
 required for this channel. Store packages are built separately from the GitHub
 NSIS channel with the `store-channel` Cargo feature; that build disables the
-GitHub/NSIS in-app updater and uses Microsoft Store updates instead. No Store
-listing or package exists yet: Partner Center package identity and Store API
-configuration are owner inputs. See [docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md).
+GitHub/NSIS in-app updater and uses Microsoft Store updates instead. The
+production-identity unsigned MSIX candidate is built and validated locally against
+the committed authoritative Partner Center identity; it is not yet submitted or
+published. Store API credentials, protected approval, listing/legal/rating
+confirmation and Microsoft certification remain owner actions. See
+[docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md) and
+[`store-listing/README.md`](store-listing/README.md).
 
 ## Installation
 
@@ -398,9 +406,10 @@ cargo audit --file src-tauri/Cargo.lock
 ## Microsoft Store (MSIX) channel
 
 The dedicated Store packaging workflow is `.github/workflows/store-package.yml`.
-It requires Partner Center identity variables `MSIX_PACKAGE_IDENTITY_NAME` and
-`MSIX_IDENTITY_PUBLISHER` (plus optional `MSIX_PUBLISHER_DISPLAY_NAME`, default
-`GYTech | Digital Services Solutions`), builds the app with
+The authoritative owner-provided Partner Center identity is committed in
+`packaging/msix/store-identity.json` and checked against expected values by
+`scripts/store/MsixTools.ps1`; any config or environment override that differs
+from the authoritative identity fails closed. The workflow builds the app with
 `--features store-channel`, packages with Microsoft MakeAppx/MakePri, validates
 the manifest, icons, executable version, minimal `runFullTrust` capability,
 block map and unsigned package state, and uploads only the verified unsigned

@@ -12,7 +12,7 @@ Do not move, recreate or delete existing tags/releases. Do not merge/publish/sub
 - [ ] `npm run version:check` passes: package/lock/Tauri/Cargo/Changelog/App fallback and release/store templates are consistent.
 - [ ] `npm run validate` passes.
 - [ ] `npm run check:secrets` passes.
-- [ ] `npm run test:store` passed with a Store-channel binary (synthetic fixture identity only; not a Store artifact).
+- [ ] `npm run test:store` passed with a Store-channel binary using the authoritative Partner Center identity in temporary directories (not submitted).
 - [ ] `cargo test --features store-channel` passes; `cargo test`, Clippy, fmt and cargo audit pass.
 - [ ] No production PHP/database file changed; no secrets/private keys in diff.
 
@@ -50,16 +50,14 @@ Do not move, recreate or delete existing tags/releases. Do not merge/publish/sub
 
 ## C. Microsoft Store MSIX channel
 
-### Owner identity and Store setup
+### Authoritative identity and Store setup
 
-- [ ] Product created/reserved in Partner Center; first publication completed through Partner Center.
-- [ ] `MSIX_PACKAGE_IDENTITY_NAME` = exact Partner Center `Package/Identity/Name`.
-- [ ] `MSIX_IDENTITY_PUBLISHER` = exact Partner Center `Package/Identity/Publisher` (DN, normally begins `CN=`).
-- [ ] `MSIX_PUBLISHER_DISPLAY_NAME` confirmed = `GYTech | Digital Services Solutions` (or exact Partner Center value if different).
-- [ ] `STORE_PRODUCT_ID` configured.
+- [ ] `packaging/msix/store-identity.json` matches owner-provided Partner Center values: `GYTechDigitalServicesSolu.e-MunshiDesktop`, `CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9`, `GYTech | Digital Services Solutions`, Store Product ID `9N2LWF9TK7SW`, PFN `..._r3g84y9ehfmmt`.
+- [ ] `npm run store:validate-identity` passes; any differing config/environment override is rejected.
+- [ ] Product is reserved in Partner Center; first publication completed through Partner Center where required by Store process.
 - [ ] Entra ID Partner Center app configured; `MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET` stored only in Actions Secrets.
 - [ ] Environment `microsoft-store` exists with required reviewer(s) and restricted branches/tags; self-review prevented where available.
-- [ ] Store listing privacy/support URLs, category, age rating, pricing/availability and legal agreements confirmed by authorised owner.
+- [ ] Store listing materials (`store-listing/`) reviewed: privacy/support URLs live, category, age rating, pricing/availability and legal agreements confirmed by authorised owner.
 
 ### Package build and validation
 
@@ -75,7 +73,7 @@ Do not move, recreate or delete existing tags/releases. Do not merge/publish/sub
 ### Store QA and submission
 
 - [ ] Real-identity MSIX installed/launched on clean Windows 11 x64 via approved Store flight or test-signed copy; Store-installed update path checked where available.
-- [ ] Windows App Certification Kit run where available; package integrity/architecture/version verification recorded.
+- [ ] Windows App Certification Kit run where available/with required elevation (currently NOT EXECUTED on this host; `appcert.exe` requires elevation).
 - [ ] Manual `Microsoft Store Submission (Manual Approval)` workflow:
   - [ ] `package_run_id` points to successful package run at exact current commit.
   - [ ] `app_version` matches artifact.
@@ -88,5 +86,5 @@ Do not move, recreate or delete existing tags/releases. Do not merge/publish/sub
 ## D. Final decision
 
 - [ ] `READY` only when both channel gates applicable to this release pass and physical QA is complete.
-- [ ] Otherwise record exact external blocker and choose `ENGINEERING COMPLETE — EXTERNAL OWNER ACTION REQUIRED` (if only owner credentials/identity/approvals remain) or a lower status if technical work remains.
+- [ ] Otherwise record exact external blocker and choose `ENGINEERING COMPLETE — EXTERNAL OWNER ACTION REQUIRED` (if only owner credentials/approvals/Store certification remain) or a lower status if technical work remains.
 - [ ] Update [reports/dual-channel/FINAL_ENGINEERING_REPORT.md](../reports/dual-channel/FINAL_ENGINEERING_REPORT.md), CHANGELOG and release notes.

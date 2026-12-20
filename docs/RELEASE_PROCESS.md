@@ -56,14 +56,15 @@ publication gate; both should be configured before the next tag.
 
 ### 2.4 Microsoft Store MSIX channel (separate from GitHub direct releases)
 
-The Store channel does not use Authenticode PFX or Minisign secrets. It requires
-the exact public Partner Center identity values (never fabricated) as repository
-variables `MSIX_PACKAGE_IDENTITY_NAME` and `MSIX_IDENTITY_PUBLISHER`; optional
-`MSIX_PUBLISHER_DISPLAY_NAME` defaults to `GYTech | Digital Services Solutions`.
-For manual updates after the owner completes the first Store publication in
-Partner Center, also configure:
+The Store channel does not use Authenticode PFX or Minisign secrets. The
+authoritative owner-provided Partner Center identity is committed in
+`packaging/msix/store-identity.json` and checked against expected values by the
+MSIX scripts; config/environment overrides must match exactly. Store Product ID
+`9N2LWF9TK7SW` is read from that file only in Store submission/listing context
+and is not written into the MSIX manifest. For manual updates after the owner
+completes any required first Store publication/listing in Partner Center,
+configure:
 
-- repository variable `STORE_PRODUCT_ID`;
 - Actions secrets `MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`, `MSSTORE_CLIENT_ID`,
   `MSSTORE_CLIENT_SECRET` (Entra ID application linked to Partner Center);
 - protected environment `microsoft-store` with required reviewer(s) and approved

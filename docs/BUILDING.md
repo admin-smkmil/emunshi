@@ -20,14 +20,14 @@ npx tauri build --no-bundle
 
 # Microsoft Store channel: no GitHub updater is registered in this binary
 npm run build:store                 # npx tauri build --no-bundle --features store-channel
-npm run store:validate-identity     # needs exact Partner Center identity variables
+npm run store:validate-identity     # checks committed authoritative Partner Center identity
 npm run store:build                 # unsigned store-msix/... .msix for Store ingestion
-npm run test:store                  # synthetic-identity fixture build/validate tests
+npm run test:store                  # authoritative-identity MSIX build/validate tests in temp dirs
 ```
 
-Store packaging requires Windows SDK `makeappx.exe`/`makepri.exe` and Partner
-Center identity values that are not stored in the repository; see
-[MICROSOFT_STORE.md](MICROSOFT_STORE.md). The Store MSIX is unsigned by the
+Store packaging requires Windows SDK `makeappx.exe`/`makepri.exe` and uses the
+committed authoritative Partner Center identity in `packaging/msix/store-identity.json`;
+see [MICROSOFT_STORE.md](MICROSOFT_STORE.md). The Store MSIX is unsigned by the
 publisher because Microsoft Store re-signs it after certification; this is
 separate from GitHub direct-installer Authenticode.
 

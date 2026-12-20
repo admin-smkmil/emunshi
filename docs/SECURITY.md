@@ -196,8 +196,10 @@ Two independent signing systems are mandatory for the 1.0.1 remediation candidat
 - **Microsoft Store MSIX channel:** `.github/workflows/store-package.yml` builds a
   separate x64 desktop-bridge MSIX with the `store-channel` Cargo feature, which
   does not register the GitHub/NSIS updater. The manifest uses only the
-  `runFullTrust` restricted capability and exact Partner Center identity variables;
-  no identity is fabricated. `scripts/store/validate-msix.ps1` checks expected
+  `runFullTrust` restricted capability and the committed authoritative Partner
+  Center identity in `packaging/msix/store-identity.json`. `scripts/store/MsixTools.ps1`
+  enforces those expected values and rejects differing config/environment/manifest
+  identity. `scripts/store/validate-msix.ps1` checks expected
   identity/publisher, version/architecture, icon dimensions, executable version,
   required resources, absence of extra protocol/file extensions and AppxBlockMap
   full-file SHA-256 hashes. The package is intentionally unsigned for Store

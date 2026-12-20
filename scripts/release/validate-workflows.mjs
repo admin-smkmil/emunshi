@@ -195,16 +195,14 @@ assertOrder(storePackageSteps, [
 ], ["Store identity preflight", "Store dependency install", "Store repository validation", "Store-channel binary build", "MSIX build/validation", "Store MSIX artifact upload"]);
 const storePackageJson = JSON.stringify(storePackageWorkflow);
 for (const required of [
-  "vars.MSIX_PACKAGE_IDENTITY_NAME",
-  "vars.MSIX_IDENTITY_PUBLISHER",
-  "vars.MSIX_PUBLISHER_DISPLAY_NAME",
   "cargo test --manifest-path src-tauri/Cargo.toml --features store-channel",
 ]) {
   check(storePackageJson.includes(required), `Store package workflow is missing required configuration: ${required}`);
 }
+check(storePackageJson.includes("validate-store-identity.ps1"), "Store package workflow must run authoritative identity preflight");
 check(storePackage.text.includes("name: store-msix"), "Store package workflow must name its artifact store-msix");
 check(storePackage.text.includes("path: store-msix/"), "Store package workflow must upload store-msix/");
-for (const forbidden of ["secrets.", "AUTHENTICODE_", "TAURI_SIGNING_PRIVATE_KEY", "msstore publish", "msstore submission", "gh release create"]) {
+for (const forbidden of ["secrets.", "AUTHENTICODE_", "TAURI_SIGNING_PRIVATE_KEY", "msstore publish", "msstore submission", "gh release create", "vars.MSIX_"]) {
   check(!storePackageJson.includes(forbidden), `Store package workflow must not contain ${forbidden}`);
 }
 check(!storePackageJson.includes('"write"'), "Store package workflow must never request write permissions");
@@ -248,9 +246,9 @@ for (const required of [
   "inputs.package_run_id",
   "inputs.app_version",
   "inputs.confirmation",
-  "vars.STORE_PRODUCT_ID",
-  "vars.MSIX_PACKAGE_IDENTITY_NAME",
-  "vars.MSIX_IDENTITY_PUBLISHER",
+  "packaging/msix/store-identity.json",
+  "9N2LWF9TK7SW",
+  "storeProductId",
   "secrets.MSSTORE_TENANT_ID",
   "secrets.MSSTORE_SELLER_ID",
   "secrets.MSSTORE_CLIENT_ID",
@@ -262,7 +260,7 @@ for (const required of [
 ]) {
   check(storeSubmissionJson.includes(required), `Store submission workflow is missing required configuration: ${required}`);
 }
-for (const forbidden of ["gh release create", "git tag", "git push", "--force", "continue-on-error", "|| true"]) {
+for (const forbidden of ["gh release create", "git tag", "git push", "--force", "continue-on-error", "|| true", "vars.STORE_PRODUCT_ID", "vars.MSIX_"]) {
   check(!storeSubmissionJson.includes(forbidden), `Store submission workflow must not contain ${forbidden}`);
 }
 for (const secretName of ["MSSTORE_TENANT_ID", "MSSTORE_SELLER_ID", "MSSTORE_CLIENT_ID", "MSSTORE_CLIENT_SECRET"]) {

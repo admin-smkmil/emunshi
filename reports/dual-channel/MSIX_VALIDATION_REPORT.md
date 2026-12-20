@@ -1,132 +1,136 @@
 # MSIX Validation Report — e-Munshi Desktop 1.0.1
 
-**Status:** MSIX engineering complete and fixture-validated; real-identity Store
-package **OWNER INPUT REQUIRED**; Store submission **NOT PERFORMED**
+**Status:** production-identity unsigned MSIX candidate **built and validated**;
+Store submission/certification **NOT PERFORMED — OWNER ACTION REQUIRED**; WACK
+**NOT EXECUTED (requires elevation)**; Store install/launch QA **NOT EXECUTED**.
 
 **Date:** 2026-12-20 (Asia/Singapore)
 
 ## 1. Result summary
 
-| Item | Result |
+| Item | Result | Status |
+| --- | --- | --- |
+| Authoritative Partner Center identity | Committed in `packaging/msix/store-identity.json`, matched by hardcoded expected values; mismatched config/env rejected | **PASS** |
+| Framework / packaging model | Tauri 2 desktop-bridge MSIX, x64 full-trust packaged classic app | **PASS** |
+| Tauri native MSIX target | Not available in pinned Tauri CLI 2.13.1 (msi/nsis only) | NOT AVAILABLE |
+| Selected packaging tools | Stable Windows SDK MakeAppx.exe + MakePri.exe | **PASS** |
+| Store-channel binary build | `npx tauri build --no-bundle --features store-channel`, 3m44s | **PASS** |
+| Store-channel update behavior | GitHub/NSIS updater not registered in Store feature; Store-managed Settings/About; regression test passes | **PASS** |
+| Official-identity MSIX tests | `npm run test:store`: 4 passed, 0 failed | **PASS** |
+| Production-identity unsigned MSIX | Built in ignored `store-msix/`; 2,880,391 bytes; x64; version 1.0.1.0; 10 block-map files verified; SHA-256 `82740514d637ed2c16ff864af64ccc1f0815687e96f6af7e9e25cf52de667271` | **PASS** |
+| Manifest package validation | MakeAppx unpack + independent manifest/identity/capability/icon/executable/block-map validator passed | **PASS** |
+| Windows App Certification Kit | `appcert.exe` failed to start: `The requested operation requires elevation`; no elevation bypass used | **NOT EXECUTED** |
+| Store-signed clean install / launch / upgrade / uninstall | No Store-certified package/flight; package is unsigned for Store ingestion; not installed | **NOT EXECUTED** |
+| Microsoft Store submission | No `MSSTORE_*` secrets, no `microsoft-store` environment, no owner submission approval; not submitted | **NOT PERFORMED / OWNER ACTION REQUIRED** |
+| Public Store listing | Store URL returned HTTP 410 / ProductNotFound at last check; listing materials prepared but not published | **NOT PUBLICLY LISTED** |
+
+The candidate package is a real identity package, not a test fixture. Nothing was
+submitted to Microsoft Store and no certification/approval is claimed.
+
+## 2. Authoritative identity validation
+
+| Field | Committed authoritative value |
 | --- | --- |
-| Framework / packaging model | Tauri 2 desktop-bridge MSIX (x64, full-trust packaged classic app) |
-| Tauri native MSIX target | Not available in pinned Tauri CLI 2.13.1 (only msi/nsis) |
-| Selected packaging tools | Microsoft Windows SDK **MakeAppx.exe** + **MakePri.exe** (stable, in-box) |
-| Store-channel binary build | **PASS** — `npx tauri build --no-bundle --features store-channel`, 3m44s |
-| Store-channel updater behavior | **PASS by implementation/test** — GitHub/NSIS updater plugin not registered with `store-channel`; UI reports Store-managed updates |
-| MSIX fixture build + validation | **PASS** — 4/4 Store tests using a synthetic temporary identity and the real Store-channel binary |
-| Fixture validator file/integrity check | **PASS** — 10 block-map file hashes verified; unsigned package; 2,880,356 bytes; SHA-256 `74075f148d7fa3b6d0d1838c8b84c8556e10da95897b3eead68cc9b18f5cb280` |
-| Real Partner Center identity | **ABSENT / OWNER INPUT REQUIRED** |
-| Real-identity MSIX package | **NOT PRODUCED** — build fails closed at Store identity preflight |
-| Microsoft Store submission | **NOT PERFORMED** — owner identity, Store product ID/Entra secrets and protected environment absent |
-| Windows Store package installation QA | **NOT PERFORMED** — no real-identity Store package exists |
-| Windows App Certification Kit (WACK) | **NOT RUN** — appcert.exe exists on host but no real Store package to test |
+| Application display name | `e-Munshi Desktop` |
+| Package/Identity/Name | `GYTechDigitalServicesSolu.e-MunshiDesktop` |
+| Package/Identity/Publisher | `CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9` |
+| PublisherDisplayName | `GYTech | Digital Services Solutions` |
+| Store Product ID (Store context only) | `9N2LWF9TK7SW` |
+| Package Family Name (reference) | `GYTechDigitalServicesSolu.e-MunshiDesktop_r3g84y9ehfmmt` |
+| Store URL | `https://apps.microsoft.com/detail/9N2LWF9TK7SW` |
 
-The synthetic fixture identity is `TestFixture.eMunshiDesktop` /
-`CN=Test Fixture Publisher (Synthetic Validation Only)`. It is not a Store identity
-and cannot be submitted. The fixture package was written only under the Windows
-temporary directory; it was not placed in `release/`, `store-msix/`, Git or any
-GitHub Release.
+`scripts/store/MsixTools.ps1` holds the expected values and compares the committed
+`store-identity.json`, `store-package.json` display/publisher fields and any
+environment overrides. Any difference fails before packaging. The validator reads
+the expected identity from this authoritative source; a mismatched expected identity
+and a tampered package are rejected by tests. Store Product ID is never written into
+AppxManifest; it is used only by the Store submission workflow/listing.
 
-## 2. Package design validation
+## 3. Actual validation checks
 
-The validator (`scripts/store/validate-msix.ps1`) unpacks the package with
-MakeAppx and independently checks:
+`scripts/store/validate-msix.ps1` unpacks with MakeAppx and checks:
 
-- `.msix` extension; presence of `AppxManifest.xml`, `resources.pri`,
-  `AppxBlockMap.xml`, all configured resource files and the application executable.
-- No `AppxSignature.p7x` — Store submissions must be unsigned so Microsoft Store can
-  re-sign after certification.
-- Identity `Name`, `Publisher`, `Version`, `ProcessorArchitecture=x64` against the
-  expected Partner Center/version values (or fixture values in tests).
-- Properties DisplayName, PublisherDisplayName
-  (`GYTech | Digital Services Solutions`), Description and Logo.
-- Resource language (`en-us`), single `Windows.Desktop` target device family,
-  version range `10.0.17763.0`–`10.0.26100.0`.
-- Exactly one capability: `runFullTrust` (minimal necessary for full-trust desktop
-  app); no extra protocol/file/deep-link extensions.
-- Exactly one Application `eMunshiDesktop` with executable `emunshi-desktop.exe`
-  and `Windows.FullTrustApplication` entry point.
-- Icons: `StoreLogo.png` 50×50, `Square150x150Logo.png` 150×150,
-  `Square44x44Logo.png` 44×44 (existing project icons).
-- Executable PE FileVersion/ProductVersion = application version (1.0.1).
-- AppxBlockMap full-file SHA-256 for every listed file (b4:FileHash for
-  multi-block/compressed files; single block digest for single-block files).
-- Package SHA-256 and size recorded in `msix-validation.json`; no unresolved manifest
-  placeholders.
+- `.msix` extension; `AppxManifest.xml`, `resources.pri`, `AppxBlockMap.xml`,
+  configured resource files and executable present.
+- No `AppxSignature.p7x` — the package must stay unsigned for Microsoft Store
+  re-signing after certification.
+- Identity Name, Publisher, Version, ProcessorArchitecture=x64 against authoritative
+  expected values; DisplayName, PublisherDisplayName, Description, Logo; language;
+  Windows.Desktop target/version range; exactly `runFullTrust`; one Application with
+  `Id=eMunshiDesktop`, `Executable=emunshi-desktop.exe`, EntryPoint
+  `Windows.FullTrustApplication`, no extra extensions; VisualElements/background.
+- Icons: 50×50 StoreLogo, 150×150 Square150, 44×44 Square44.
+- Executable PE FileVersion/ProductVersion = 1.0.1.
+- AppxBlockMap full-file SHA-256 for every file (b4:FileHash for
+  multi-block/compressed; single-block digest for small files).
+- Package SHA-256/size recorded in validation JSON and metadata.
 
-## 3. Actual test evidence
+## 4. Tests executed
 
-Command (with `EMUNSHI_TEST_BINARY_PATH` pointing to the Store-channel built exe):
+Command with `EMUNSHI_TEST_BINARY_PATH` pointing to the Store-channel binary:
 
 ```powershell
 npm run test:store
 ```
 
-Result: **4 passed, 0 failed** (13.7s):
+Result: **4 passed, 0 failed** (18.6s):
 
-1. Store MSIX build requires real Partner Center identity inputs — missing
-   `MSIX_PACKAGE_IDENTITY_NAME`/`MSIX_IDENTITY_PUBLISHER` produces
-   `OWNER INPUT REQUIRED` and names Partner Center; no package.
-2. Store MSIX build refuses to package the direct-updater channel — missing
-   `-StoreChannelBinary` fails with instruction to build
-   `--features store-channel`; no `.msix`.
-3. Store MSIX build produces a validated unsigned x64 package with consistent
-   metadata and hashes — full build with synthetic fixture, `validation=passed`,
-   version 1.0.1.0, identity/publisher/display name match fixture/config, one
-   `runFullTrust`, >=5 block-map files, SHA-256 equals file bytes, metadata and
-   `SHA256SUMS.txt` consistent.
-4. Store MSIX validator rejects identity mismatch and package tampering — wrong
-   identity rejected; flipping a byte in the `.msix` rejected.
+1. **Store MSIX identity gate uses the authoritative Partner Center identity and
+   rejects mismatched overrides** — preflight printed exact official name/publisher/
+   display name/Store Product ID; an env override `Wrong.Identity.Name` was rejected
+   and no package produced.
+2. **Store MSIX build refuses to package the direct-updater channel** — missing
+   `-StoreChannelBinary` fails with build instruction; no `.msix`.
+3. **Store MSIX build produces a validated unsigned x64 package with consistent
+   metadata and hashes** — full production-identity build in a temp directory;
+   validation=passed; version 1.0.1.0; official identity/publisher/display name;
+   Store Product ID/PFN/URL in metadata; one runFullTrust; ≥5 block-map files;
+   SHA-256, checksums, metadata all match.
+4. **Store MSIX validator rejects identity mismatch and package tampering** — wrong
+   expected identity rejected; one-byte package modification rejected.
 
-Captured fixture validation record:
-[MSIX_SYNTHETIC_FIXTURE_VALIDATION.json](MSIX_SYNTHETIC_FIXTURE_VALIDATION.json).
+Related checks: `npm run store:validate-identity` passed with official values; the
+final production-identity package was built/validated locally into ignored
+`store-msix/`; `npm run validate` passed; 13 Vitest tests passed including Store
+update-channel behavior; `cargo test --features store-channel` passed; Clippy all
+targets/all features passed; workflow contract/actionlint passed.
 
-Related checks:
+## 5. WACK, installation and Store QA
 
-- `cargo test --features store-channel` — 15 passed, 0 failed, 1 ignored (same as
-  default feature tests); live probe passed.
-- `cargo clippy --all-targets --all-features -- -D warnings` — passed.
-- Vitest 13 passed, including "keeps Microsoft Store packages on the Store update
-  channel" (no GitHub update check; Settings toggle disabled; Store-managed message
-  shown).
-- `npm run release:lint-workflows` — 4 workflows contract-validated; `actionlint`
-  exit 0.
+- **WACK:** NOT EXECUTED. `C:\Program Files (x86)\Windows Kits\10\App Certification
+  Kit\appcert.exe` exists, but starting it from this non-elevated session failed:
+  `Program 'appcert.exe' failed to run: The requested operation requires elevation`.
+  No UAC/elevation bypass was attempted.
+- **Store install/launch/upgrade/uninstall:** NOT EXECUTED. The unsigned package is
+  for Store ingestion; Microsoft Store re-signs after certification. There is no
+  Store-certified package or private Store flight available to install/test.
+- **Store submission/certification:** NOT PERFORMED. Only owner actions remain.
+- **Store listing:** materials prepared under `store-listing/`; not submitted. The
+  public Store URL currently returns HTTP 410/ProductNotFound. Privacy and support
+  URLs from the official repository returned HTTP 200 at last check.
 
-## 4. Workflows implemented
+## 6. Store readiness and remaining owner actions
 
-| Workflow | Trigger | Behavior |
-| --- | --- | --- |
-| `.github/workflows/store-package.yml` (`Microsoft Store MSIX Package`) | `workflow_dispatch`, `v*` tag push | Read-only; preflight exact Store identity; validate/test; build `--features store-channel`; build/validate unsigned MSIX; upload `store-msix` artifact. **No submission, no GitHub Release, no signing secrets, no write permissions.** |
-| `.github/workflows/store-submission.yml` (`Microsoft Store Submission (Manual Approval)`) | `workflow_dispatch` only | Protected environment `microsoft-store`; typed `SUBMIT <version>`; requires successful Store package run on exact current commit; downloads/revalidates artifact; configures Entra ID for official Store CLI; uploads draft `--noCommit`, commits submission, polls status. Never triggered by tags; no GitHub write permission. |
+1. Configure encrypted GitHub Actions secrets `MSSTORE_TENANT_ID`,
+   `MSSTORE_SELLER_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET` from an Entra ID
+   application linked to Partner Center. No identity variables are needed: the
+   official identity is committed and fail-closed.
+2. Create protected environment `microsoft-store` with required reviewer(s) and
+   branch/tag restrictions.
+3. Complete/confirm Partner Center listing fields: privacy/support URLs, category,
+   IARC age-rating questionnaire, pricing/availability, legal agreements and first
+   publication where required. Store Product ID is `9N2LWF9TK7SW`; product identity
+   is reserved, but the public Store URL is not yet available.
+4. Run `Microsoft Store MSIX Package` on the approved exact commit; review the
+   unsigned production-identity artifact and validation.
+5. Run elevated WACK and Store-signed clean install/launch/upgrade/uninstall QA via
+   an approved flight/Store package; record evidence.
+6. Run manual `Microsoft Store Submission (Manual Approval)` with exact package run
+   ID/version, typed `SUBMIT <version>` and protected approval; poll certification.
+7. GitHub direct NSIS/portable channel still needs owner CA-issued Authenticode
+   credentials, protected `release` environment, `RELEASE_AUTHORIZATION`, new owner
+   tag and signed-installer QA. Store success does not substitute for that.
 
-`store-package.yml` is already committed/validated; remote CI will run the Store
-tests after the Store-channel build. The manual submission workflow has not been
-executed because Partner Center identity/API configuration and the protected
-`microsoft-store` environment do not exist.
-
-## 5. Store readiness and owner blockers
-
-1. **Package identity values absent.** No `MSIX_PACKAGE_IDENTITY_NAME` or
-   `MSIX_IDENTITY_PUBLISHER` in repository, environment variables, GitHub Actions
-   variables, local `.msstore`/`.winapp` configuration. The values must be copied
-   from Partner Center **Workspaces → Apps and games → app → Product management →
-   Product identity** (`Package/Identity/Name`, `Package/Identity/Publisher`).
-2. **Store product/credentials absent.** No `STORE_PRODUCT_ID`, no
-   `MSSTORE_TENANT_ID`/`MSSTORE_SELLER_ID`/`MSSTORE_CLIENT_ID`/
-   `MSSTORE_CLIENT_SECRET`. These are owner/Entra ID configuration; never paste into
-   source.
-3. **Protected `microsoft-store` environment absent.** Owner/admin must create it
-   with required reviewer(s) and branch/tag restrictions.
-4. **First publication not done.** The `msstore` CLI cannot create the first app or
-   first submission; the owner must complete the first publication/legal agreements
-   in Partner Center. The manual workflow is for subsequent updates.
-5. **Real package QA not performed.** Install/launch on a clean Windows 11 x64
-   machine through a Store flight/test-signed copy and WACK remain necessary after
-   real identity is available.
-
-**No publisher Authenticode certificate is required for this MSIX channel.**
-Microsoft Store re-signs the package after certification; this is distinct from the
-GitHub direct NSIS installer/portable Authenticode requirement. A store package
-signed by a self-signed/development certificate is rejected by the validator and
-must not be submitted.
+Evidence files: [MSIX_PRODUCTION_CANDIDATE_VALIDATION.json](MSIX_PRODUCTION_CANDIDATE_VALIDATION.json),
+[MSIX_PRODUCTION_CANDIDATE_METADATA.json](MSIX_PRODUCTION_CANDIDATE_METADATA.json).
+Listing: [store-listing/README.md](../../store-listing/README.md).
