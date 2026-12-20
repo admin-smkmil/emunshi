@@ -23,6 +23,9 @@ const cleanEnv = (extra = {}) => {
     "AUTHENTICODE_PFX_BASE64", "AUTHENTICODE_PFX_PASSWORD", "AUTHENTICODE_EXPECTED_PUBLISHER",
     "AUTHENTICODE_TIMESTAMP_URL", "GITHUB_REF_TYPE", "GITHUB_REF_NAME", "GITHUB_OUTPUT", "RELEASE_AUTHORIZATION",
   ]) delete env[name];
+  // Do not leak PowerShell 7 module paths into the Windows PowerShell 5.1 child
+  // process; otherwise its Security/Utility modules fail to autoload on CI.
+  for (const key of Object.keys(env)) if (key.toLowerCase() === "psmodulepath") delete env[key];
   return { ...env, ...extra };
 };
 const combined = (result) => `${result.stdout ?? ""}\n${result.stderr ?? ""}`;

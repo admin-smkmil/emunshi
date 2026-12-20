@@ -23,6 +23,7 @@ const cargoExe = fs.existsSync(path.join(cargoBin, "cargo.exe")) ? path.join(car
 const baseEnv = (extra = {}) => {
   const env = { ...process.env };
   for (const name of ["TAURI_SIGNING_PRIVATE_KEY", "TAURI_SIGNING_PRIVATE_KEY_PASSWORD"]) delete env[name];
+  for (const key of Object.keys(env)) if (key.toLowerCase() === "psmodulepath") delete env[key];
   const pathKey = Object.keys(env).find((key) => key.toLowerCase() === "path") ?? "Path";
   env[pathKey] = `${cargoBin}${path.delimiter}${path.dirname(process.execPath)}${path.delimiter}${env[pathKey] ?? ""}`;
   // MSVC's C++ compiler can fail with D8050 when a build path contains spaces.

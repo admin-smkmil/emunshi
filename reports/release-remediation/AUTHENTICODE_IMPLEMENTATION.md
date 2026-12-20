@@ -115,8 +115,14 @@ The implemented flow, in `scripts/release/build-signed-windows.ps1`, is one Taur
 invocation using a custom `bundle.windows.signCommand` hook:
 
 ```text
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File <repo>/scripts/release/tauri-authenticode-hook.ps1 -Path %1
+<selected PowerShell host> -NoProfile -ExecutionPolicy Bypass -File <repo>/scripts/release/tauri-authenticode-hook.ps1 -Path %1
 ```
+
+`build-signed-windows.ps1` prefers `pwsh.exe` when present (the GitHub
+windows-latest runner provides PowerShell 7, whose module environment is inherited
+cleanly) and falls back to the built-in `powershell.exe` on Windows PowerShell-only
+machines. This avoids leaking PowerShell 7 `PSModulePath` into a Windows PowerShell
+5.1 child, which would prevent Security/Utility modules from loading.
 
 Tauri passes `%1`; the hook signs only publisher-owned release files:
 

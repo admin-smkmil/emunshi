@@ -21,12 +21,19 @@ try {
 
     $hookPath = Join-Path $PSScriptRoot "tauri-authenticode-hook.ps1"
     if (-not (Test-Path -LiteralPath $hookPath -PathType Leaf)) { throw "Authenticode hook script missing." }
+    # Prefer PowerShell 7 when the runner provides it (the GitHub windows-latest
+    # pwsh7 parent has a PSModulePath that Windows PowerShell 5.1 children cannot
+    # use for module autoloading). Local Windows PowerShell-only machines fall
+    # back to the built-in Windows PowerShell 5.1 host.
+    $hookShellCommand = Get-Command "pwsh.exe" -ErrorAction SilentlyContinue
+    if (-not $hookShellCommand) { $hookShellCommand = Get-Command "powershell.exe" -ErrorAction Stop }
+    $hookShell = $hookShellCommand.Source
     $configuration = [ordered]@{
         bundle = [ordered]@{
             createUpdaterArtifacts = $false
             windows = [ordered]@{
                 signCommand = [ordered]@{
-                    cmd  = "powershell.exe"
+                    cmd  = $hookShell
                     args = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $hookPath, "-Path", "%1")
                 }
             }
