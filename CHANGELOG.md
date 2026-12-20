@@ -8,6 +8,81 @@ principles. Release tags use the `vMAJOR.MINOR.PATCH` form.
 
 No unreleased changes are recorded yet.
 
+## [1.0.1] - 2026-12-21
+
+### Added
+
+- Fail-closed Windows Authenticode release controls: CA-issued Code Signing
+  credential validation, SHA-256 signing with RFC 3161 timestamping, publisher
+  identity enforcement, independent signature and certificate-chain verification.
+- Separate, reproducible Minisign updater signing over the final Authenticode-signed
+  installer, with key correspondence checks against the committed public key.
+- Automated negative tests for missing signing credentials, invalid signatures,
+  untrusted certificates, mismatched versions and incorrect checksums, plus
+  release workflow static validation.
+- Release remediation evidence reports and a Windows installation, upgrade,
+  uninstall and reinstallation QA plan.
+- Microsoft Store MSIX desktop-bridge packaging using Windows SDK
+  MakeAppx/MakePri, a Partner-Center-identity manifest template, strict manifest,
+  icon, capability, executable-version, block-map and unsigned-package
+  validation, plus a dedicated read-only Store packaging workflow.
+- A `store-channel` Cargo feature that disables the GitHub/NSIS updater for Store
+  builds and a distribution-aware desktop UI; Store editions report Microsoft
+  Store-managed updates and disable GitHub update checks.
+- Manual, protected Microsoft Store submission workflow using the official Store
+  Developer CLI, typed confirmation, exact-commit artifact download,
+  revalidation, protected `microsoft-store` environment and no automatic
+  tag-triggered submission.
+- CycloneDX 1.5 SBOM generation from the locked npm and Cargo dependency graphs,
+  plus a dual-channel readiness, Store and owner-action evidence package.
+- Authoritative Microsoft Partner Center Store identity committed in
+  `packaging/msix/store-identity.json` (Package/Identity/Name
+  `GYTechDigitalServicesSolu.e-MunshiDesktop`, Identity Publisher
+  `CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9`, Store Product ID `9N2LWF9TK7SW`),
+  with fail-closed config/environment/manifest identity checks.
+- Production-identity unsigned MSIX candidate build/validation evidence and
+  prepared Microsoft Store listing materials, including 1366×768 screenshots,
+  300×300 icon, descriptions, feature list, category recommendation, privacy and
+  age-rating preparation notes.
+
+### Changed
+
+- Release workflow now gates publication on a protected `release` environment
+  approval and an explicit `RELEASE_AUTHORIZATION` matching the exact tag.
+- Release assets are reverified in the publish job before publication; installer,
+  portable executable and updater metadata are checked against the validated version.
+- Application version advanced to 1.0.1 for the remediation release candidate.
+- Windows bundle publisher metadata and the desktop About/footer presentation
+  now use the GYTech | Digital Services Solutions publisher brand; copyright and
+  licence ownership remain SMK Munshi Ibrahim.
+- Store-channel and GitHub-channel growth/update paths are separated: direct
+  NSIS installs use signed GitHub Releases; MSIX Store installs are serviced by
+  Microsoft Store and never invoke the NSIS self-updater.
+
+### Security
+
+- The release pipeline never skips Authenticode signing and never substitutes a
+  self-signed certificate for a trusted publisher identity.
+- Updater private key/password pairing is proven with a temporary signature probe
+  before the Windows build. Secret values are never printed or committed.
+- Microsoft Store packages are intentionally unsigned for Store ingestion;
+  Microsoft Store re-signs them after certification. This does not weaken the
+  GitHub direct-installer Authenticode requirement.
+
+### Known limitations
+
+- A trusted CA-issued Authenticode certificate is not yet provisioned on the build
+  machine or in GitHub Actions; the signed release candidate remains blocked until
+  the repository owner supplies it and approves the release environment.
+- Physical installation, upgrade and uninstallation validation of a trusted signed
+  installer has not been performed.
+- The Microsoft Store API credentials (`MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`,
+  `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`) and protected `microsoft-store`
+  environment are not configured; no Store submission or Store-certified package
+  has been produced. The unsigned production-identity MSIX candidate has not been
+  installed/launched from a Store-signed package, WACK could not run without
+  elevation, and the Store listing/age rating/legal fields remain owner actions.
+
 ## [1.0.0] - 2026-12-20
 
 ### Added

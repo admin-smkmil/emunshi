@@ -128,6 +128,11 @@ fn get_desktop_info(app: AppHandle) -> DesktopInfo {
         } else {
             "Release build".to_string()
         },
+        distribution_channel: if cfg!(feature = "store-channel") {
+            "store".to_string()
+        } else {
+            "direct".to_string()
+        },
     }
 }
 
@@ -389,7 +394,7 @@ fn handle_menu_event(app: &AppHandle, id: &str) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(
             |app, _arguments, _cwd| {
                 if let Some(workspace) = app.get_webview_window(WORKSPACE_LABEL) {
@@ -403,8 +408,12 @@ pub fn run() {
         ))
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_notification::init());
+    // Store packages are serviced by Microsoft Store. Do not register the
+    // GitHub/NSIS updater for that channel; direct installs keep it.
+    #[cfg(not(feature = "store-channel"))]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    builder
         .invoke_handler(tauri::generate_handler![
             get_settings,
             save_settings,

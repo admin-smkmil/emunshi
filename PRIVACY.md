@@ -60,8 +60,10 @@ out inside e-Munshi to end the server-side session.
 - Uninstalling removes the application. WebView2 profile data may remain in the
   user application-data directory; clear local session data first or ask an
   administrator to remove it.
-- Disable startup update checks in Settings to avoid background GitHub metadata
-  requests. A manual check still contacts GitHub when you request it.
+- For GitHub direct installations, disable startup update checks in Settings to
+  avoid background GitHub metadata requests. A manual check still contacts GitHub
+  when you request it. The Microsoft Store edition does not perform GitHub update
+  checks; Microsoft Store handles its updates.
 - Disable optional update notifications in Settings.
 - For a privacy request about account or school records, contact
   **e-Munshi Digital Support** at [admin.smkmil@gmail.com](mailto:admin.smkmil@gmail.com)
@@ -75,3 +77,20 @@ Do not send personal data with a support or security report. See
 will be recorded in [CHANGELOG.md](CHANGELOG.md) and reflected in a new release.
 
 Last updated: 2026-12-20.
+
+**Release pipeline remediation (candidate 1.0.1):** the emergency changes are
+limited to build, signing, verification, tests and documentation. They add no
+runtime telemetry, network destination, local data store or credential handling to
+the installed desktop application. The new `yaml` package is a development-only
+workflow-validation dependency and is not shipped in the application binary.
+Authenticode and Minisign signing operate only in the release pipeline/CI and on
+the publisher's build outputs; user privacy choices in this notice are unchanged.
+
+**Microsoft Store edition (candidate 1.0.1):** installation, updates,
+licensing/purchase processing and Store diagnostics are handled by Microsoft
+under Microsoft's Store terms and privacy statement. The Store-channel build
+disables the GitHub/NSIS updater and does not send update-check requests to
+GitHub; it keeps the same local settings, WebView2 session and server-side data
+behavior described above. No new telemetry, account field or data collection is
+added by the Store packaging. Store listing privacy fields must be confirmed by
+the owner in Partner Center before publication.

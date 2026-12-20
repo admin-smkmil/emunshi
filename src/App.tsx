@@ -30,13 +30,14 @@ import { OverviewPage } from "./pages/OverviewPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 const FALLBACK_INFO: DesktopInfo = {
-  appVersion: "1.0.0",
+  appVersion: "1.0.1",
   tauriVersion: "Unavailable",
   os: "Windows",
   arch: "x64",
   webviewVersion: "Unavailable",
   workspaceOrigin: "https://emunshi.great-site.net",
   buildProfile: "Installed build",
+  distributionChannel: "direct",
 };
 
 const PAGE_META: Record<Page, { label: string; crumb: string }> = {
@@ -103,6 +104,7 @@ export default function App() {
   const [notice, setNotice] = useState<Notice | null>(null);
 
   const settingsRef = useRef(settings);
+  const infoRef = useRef<DesktopInfo>(FALLBACK_INFO);
   const updateRef = useRef<Update | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
@@ -110,6 +112,10 @@ export default function App() {
   useEffect(() => {
     settingsRef.current = settings;
   }, [settings]);
+
+  useEffect(() => {
+    infoRef.current = info;
+  }, [info]);
 
   const showNotice = useCallback((next: Notice) => {
     setNotice(next);
@@ -152,6 +158,16 @@ export default function App() {
   }, []);
 
   const runUpdateCheck = useCallback(async (silent: boolean, notify: boolean) => {
+    if (infoRef.current.distributionChannel === "store") {
+      setUpdateChecking(false);
+      if (!silent) {
+        setUpdateCheckMessage({
+          tone: "success",
+          text: "Updates for the Microsoft Store edition are managed by Microsoft Store.",
+        });
+      }
+      return;
+    }
     setUpdateChecking(true);
     if (!silent) {
       setUpdateCheckMessage(null);
@@ -214,6 +230,7 @@ export default function App() {
 
       if (infoResult.status === "fulfilled") {
         setInfo(infoResult.value);
+        infoRef.current = infoResult.value;
       } else {
         showNotice({
           tone: "error",
@@ -501,6 +518,7 @@ export default function App() {
   const checkingState = checking && !connection ? "checking" : (connection?.state ?? "offline");
   const pageMeta = PAGE_META[page];
   const showUpdateBanner = Boolean(update && !updateDismissed);
+  const storeManagedUpdates = info.distributionChannel === "store";
   const connectionStateForBadge = useMemo(
     () => checkingState,
     [checkingState],
@@ -598,6 +616,7 @@ export default function App() {
                   saving={saving}
                   sessionMessage={sessionMessage}
                   settings={settings}
+                  storeManagedUpdates={storeManagedUpdates}
                   updateCheckMessage={updateCheckMessage}
                   updateChecking={updateChecking}
                 />
@@ -610,7 +629,7 @@ export default function App() {
 
           <footer className="content-footer">
             <span>
-              e-Munshi Desktop {info.appVersion} · SMK Munshi Ibrahim
+              e-Munshi Desktop {info.appVersion} · GYTech | Digital Services Solutions
             </span>
             <span className="content-footer__right">
               <span>{pageMeta.label}</span>

@@ -1,5 +1,36 @@
 # Building and Packaging
 
+> **Superseded for production releases by the 21 December 2026 remediation.**
+> This document records the historical 1.0.0 local build. Production 1.0.1
+> candidates must also pass the CA-issued Authenticode gates and the protected
+> release approval described in [RELEASE_PROCESS.md](RELEASE_PROCESS.md) and
+> [RELEASE_WORKFLOW_REMEDIATION.md](../reports/release-remediation/RELEASE_WORKFLOW_REMEDIATION.md).
+> Unsigned build-verification outputs are never release assets.
+
+## Current dual-channel build commands (candidate 1.0.1)
+
+```powershell
+npm ci
+npm run version:check
+npm run validate
+
+# GitHub Releases direct channel (NSIS; Authenticode + Minisign are required by
+# the tag workflow and cannot be replaced by checksums or self-signed certs)
+npx tauri build --no-bundle
+
+# Microsoft Store channel: no GitHub updater is registered in this binary
+npm run build:store                 # npx tauri build --no-bundle --features store-channel
+npm run store:validate-identity     # checks committed authoritative Partner Center identity
+npm run store:build                 # unsigned store-msix/... .msix for Store ingestion
+npm run test:store                  # authoritative-identity MSIX build/validate tests in temp dirs
+```
+
+Store packaging requires Windows SDK `makeappx.exe`/`makepri.exe` and uses the
+committed authoritative Partner Center identity in `packaging/msix/store-identity.json`;
+see [MICROSOFT_STORE.md](MICROSOFT_STORE.md). The Store MSIX is unsigned by the
+publisher because Microsoft Store re-signs it after certification; this is
+separate from GitHub direct-installer Authenticode.
+
 This guide covers a developer or release manager building **e-Munshi Desktop
 1.0.0** on Windows x64. For day-to-day development see [DEVELOPMENT.md](DEVELOPMENT.md).
 

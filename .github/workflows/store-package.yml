@@ -1,0 +1,81 @@
+name: Microsoft Store MSIX Package
+
+# Builds an unsigned Store MSIX candidate only. It never submits to Microsoft
+# Store and never uses the GitHub Release / Authenticode publisher secrets.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-package-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "24"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  package:
+    name: Build and validate unsigned Microsoft Store MSIX (x64)
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Verify version constants and MSIX manifest template
+        run: node scripts/verify-version.mjs
+
+      # Fail before installing dependencies or building if the committed identity
+      # or any environment override differs from the authoritative Partner Center values.
+      - name: "Verify authoritative Store identity and SDK prerequisites"
+        shell: pwsh
+        run: ./scripts/store/validate-store-identity.ps1
+
+      - run: npm ci
+      - name: Run repository validation gates
+        shell: pwsh
+        run: npm run validate
+      - name: Test Store-channel Rust feature
+        shell: pwsh
+        run: cargo test --manifest-path src-tauri/Cargo.toml --features store-channel
+
+      - name: Build Store-channel Windows x64 application (GitHub/NSIS updater disabled)
+        shell: pwsh
+        run: npx tauri build --no-bundle --features store-channel
+
+      - name: Build and independently validate unsigned Microsoft Store MSIX
+        shell: pwsh
+        run: ./scripts/store/build-msix.ps1 -StoreChannelBinary -OutputDir store-msix
+
+      - name: Show Store package metadata and checksums (no secrets)
+        shell: pwsh
+        run: |
+          Get-Content store-msix/store-package.json
+          Get-Content store-msix/SHA256SUMS.txt
+
+      - name: Upload verified unsigned Store MSIX candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-msix
+          path: store-msix/
+          if-no-files-found: error
+          retention-days: 30

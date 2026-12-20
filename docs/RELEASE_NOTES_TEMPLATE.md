@@ -39,8 +39,18 @@ the desktop client does not replace or extend them.
 
 ## Improvements
 
-This is the first public desktop release. There is no earlier desktop version to
-upgrade from and no previously reported desktop defect list to fix.
+This remediation release hardens the Windows release pipeline. The application
+binary, NSIS installer and portable executable must carry a trusted Authenticode
+signature before this release can be published. The updater signature is applied
+over the final signed installer and verified independently against the existing
+configured Minisign public key.
+
+The same source also prepares a separate x64 Microsoft Store MSIX with the GitHub
+updater disabled. Store packages are unsigned for Store ingestion and are
+re-signed by Microsoft Store after certification; a Store submission is manual,
+protected and is not performed by a tag build. The authoritative Partner Center
+identity is committed and checked fail-closed; Store API credentials, protected
+approval, listing/rating/legal fields and certification remain owner actions.
 
 ## Security information
 
@@ -53,10 +63,13 @@ upgrade from and no previously reported desktop defect list to fix.
   embedded, logged or placed in desktop configuration.
 - The local hub uses a restrictive Content Security Policy and a frozen prototype.
 - Update packages are accepted only after Minisign signature verification. The
-  release workflow refuses to publish if signing secrets are unavailable.
-- This release is **not code-signed with an Authenticode certificate**. Windows
-  SmartScreen may show an "Unknown publisher" warning. Verify the SHA-256 values
-  below and download only from `https://github.com/admin-smkmil/emunshi/releases`.
+  release workflow refuses to build or publish if updater signing secrets are
+  unavailable, if the key/password probe cannot be verified against the committed
+  public key, or if any mandatory verification fails.
+- The Windows application binary, NSIS installer and portable executable are
+  Authenticode-signed with a CA-issued Code Signing certificate, SHA-256 file
+  digests and RFC 3161 trusted timestamps. Verify the publisher identity and
+  signature status before installation. Never bypass or disable SmartScreen.
 
 ## Known limitations
 
@@ -67,9 +80,16 @@ upgrade from and no previously reported desktop defect list to fix.
   Authentication and RBAC enforcement were not modified by this project; the live
   production reachability probe and the desktop authentication hand-off were
   validated separately. Manual authenticated acceptance testing remains required.
-- Unsigned Windows builds may trigger SmartScreen or organisation policy warnings.
-- The application package is currently unsigned at the Windows publisher level;
-  users must verify checksums before installation.
+- Trusted Authenticode signing and physical installation/upgrade validation are
+  mandatory release gates; this release candidate must not be published until the
+  owner provisions the production signing credential and the protected release
+  environment approval is granted.
+- The current stable tag remains `v1.0.0`; this remediation candidate is `v1.0.1`
+  and must receive a new tag only after owner review, merge and release approval.
+- The production-identity unsigned Microsoft Store MSIX candidate is not yet
+  submitted, Store-certified or publicly listed; Store API credentials, protected
+  `microsoft-store` approval, Store listing/rating/legal confirmation and
+  Store-signed installation QA remain owner actions.
 - Offline use of school records is intentionally not supported. The workspace
   requires a live HTTPS connection to e-Munshi.
 - If the upstream site changes its sign-in or navigation requirements, desktop
@@ -84,12 +104,15 @@ upgrade from and no previously reported desktop defect list to fix.
 
 1. Download `{{INSTALLER}}` from this release.
 2. Compare its SHA-256 with the value below or with `SHA256SUMS.txt`.
-3. Run the installer as a normal user. The default installation is per-user and
+3. Verify the Authenticode publisher and signature:
+   `Get-AuthenticodeSignature .\{{INSTALLER}}` must report `Valid`, a trusted
+   certificate chain, a trusted timestamp and the expected publisher identity.
+4. Run the installer as a normal user. The default installation is per-user and
    does not require administrator rights.
-4. Launch **e-Munshi Desktop** from the Start menu. On first launch, the desktop
+5. Launch **e-Munshi Desktop** from the Start menu. On first launch, the desktop
    hub checks the connection and opens the official workspace automatically when
    the connection is healthy.
-5. Sign in inside the e-Munshi workspace with the school account already issued
+6. Sign in inside the e-Munshi workspace with the school account already issued
    to you. If your account uses MFA, complete the existing challenge.
 
 For offline deployment, `{{ZIP}}` contains the release executable and governance
@@ -100,7 +123,8 @@ Detailed instructions: <https://github.com/admin-smkmil/emunshi/blob/main/docs/I
 
 ## Supported platforms
 
-- Windows 11 x64 — tested in this release cycle.
+- Windows 11 x64 — target platform; signed 1.0.1 candidate installation must be
+  validated on Windows 11 x64 before publication.
 - Windows 10 x64 (version 1809 or later) — target platform, not physically tested
   in this release cycle.
 - WebView2 Runtime — the installer embeds a bootstrapper if the runtime is absent.
@@ -108,10 +132,12 @@ Detailed instructions: <https://github.com/admin-smkmil/emunshi/blob/main/docs/I
 
 ## Upgrade and removal
 
-There is no previous public desktop release. For later releases, use
-**Settings → Check for updates** or install the newer NSIS installer over the
-existing per-user installation. Settings and the workspace WebView2 profile are
-preserved unless you explicitly clear local session data or uninstall.
+For this patch release, upgrade testing starts from the last supported installed
+baseline (v1.0.0) on a clean QA machine. Use **Settings → Check for updates** or
+install the newer NSIS installer over the existing per-user installation. Settings
+and the workspace WebView2 profile must be preserved unless explicitly cleared or
+uninstalled. Physical upgrade and user-data preservation evidence is required
+before publication (see `reports/release-remediation/WINDOWS_QA_PLAN.md`).
 
 Uninstall from **Settings → Apps → Installed apps → e-Munshi Desktop**, or use
 the Start menu uninstall entry. Uninstalling removes the application; WebView2

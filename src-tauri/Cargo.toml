@@ -1,6 +1,6 @@
 [package]
 name = "emunshi-desktop"
-version = "1.0.0"
+version = "1.0.1"
 description = "Secure Windows desktop gateway to the e-Munshi Digital Ecosystem"
 authors = ["SMK Munshi Ibrahim"]
 edition = "2021"
@@ -33,6 +33,11 @@ url = "2"
 base64 = "0.22"
 minisign-verify = "0.3.2"
 tokio = { version = "1", features = ["macros", "rt"] }
+
+[features]
+# Store packages are updated by Microsoft Store and must never invoke the
+# GitHub/NSIS Tauri updater. The flag is enabled only by the Store MSIX build.
+store-channel = []
 
 [profile.release]
 codegen-units = 1

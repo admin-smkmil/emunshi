@@ -29,6 +29,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      - name: Validate release workflow static contract
+        run: npm run release:lint-workflows
       - run: npm run version:check
       - run: npm run lint
       - run: npm run typecheck
@@ -68,6 +70,10 @@ jobs:
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Test Store-channel feature (updater disabled, Microsoft Store updates)
+        run: cargo test --manifest-path src-tauri/Cargo.toml --features store-channel
+      - name: Minisign cryptographic positive and negative tests
+        run: npm run test:release-signatures
 
   security:
     name: Dependency and secret scanning
@@ -115,6 +121,14 @@ jobs:
           $installers = @(Get-ChildItem -Path "src-tauri/target/release/bundle/nsis" -Filter "*setup.exe")
           if ($installers.Count -eq 0) { throw "Tauri did not produce an NSIS installer." }
           $installers | ForEach-Object { Write-Host "$($_.Name) $($_.Length) bytes" }
+      - name: Build Store-channel verification binary
+        shell: pwsh
+        run: npx tauri build --no-bundle --features store-channel
+      - name: Validate MSIX packaging with synthetic fixture identity (not a Store artifact)
+        shell: pwsh
+        env:
+          EMUNSHI_TEST_BINARY_PATH: src-tauri/target/release/emunshi-desktop.exe
+        run: npm run test:store
       - name: Upload unsigned verification installer
         uses: actions/upload-artifact@v4
         with:

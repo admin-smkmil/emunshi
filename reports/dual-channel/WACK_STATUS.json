@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-20 (Asia/Singapore)",
+  "tool": "C:\\Program Files (x86)\\Windows Kits\\10\\App Certification Kit\\appcert.exe",
+  "package": "store-msix/e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix",
+  "status": "NOT EXECUTED",
+  "reason": "Starting appcert.exe from the non-elevated session failed: Program 'appcert.exe' failed to run: The requested operation requires elevation.",
+  "elevationBypassAttempted": false,
+  "nextStep": "Owner/QA runs Windows App Certification Kit with required elevation on a clean Windows test machine against the certified/approved Store package or test-signed candidate copy, then records the result."
+}

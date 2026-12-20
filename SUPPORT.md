@@ -15,6 +15,10 @@ e-Munshi Desktop is maintained for **SMK Munshi Ibrahim**, Labis, Johor.
   handled by the existing e-Munshi platform, not by the desktop client. Contact
   **e-Munshi Digital Support** at [admin.smkmil@gmail.com](mailto:admin.smkmil@gmail.com).
 - **Security vulnerability:** follow [SECURITY.md](SECURITY.md) and report privately.
+- **Microsoft Store installation or updates:** the Store edition is serviced by
+  Microsoft Store. Use the Store listing's support/update controls for Store
+  distribution; desktop defects can still be reported through the GitHub issue
+  tracker. Never post Partner Center credentials or Store API secrets.
 - **Licensing or branding enquiries:** email
   [admin.smkmil@gmail.com](mailto:admin.smkmil@gmail.com).
 

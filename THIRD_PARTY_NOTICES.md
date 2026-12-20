@@ -33,6 +33,7 @@ used. Interface icons are original SVG path drawings in
 | React / React DOM | 19.3.1 | MIT | <https://github.com/facebook/react> |
 | Vite / Vitest | 8.4.4 / 5.1.2 | MIT | <https://github.com/vitejs/vite> |
 | TypeScript | 6.0.3 | Apache-2.0 | <https://github.com/microsoft/TypeScript> |
+| yaml | 2.9.1 (candidate 1.0.1 dev dependency) | ISC | <https://github.com/eemeli/yaml> |
 | ESLint / typescript-eslint | 10.17.0 / 8.76.0 | MIT | <https://github.com/eslint/eslint> |
 | Playwright Test | 1.66.1 | Apache-2.0 | <https://github.com/microsoft/playwright> |
 | Testing Library (React, jest-dom, user-event) | 16.3.3 / 8.0.0 / 14.6.15 | MIT | <https://github.com/testing-library> |

@@ -46,6 +46,11 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
+$expectedPublisher = $env:AUTHENTICODE_EXPECTED_PUBLISHER
+if ([string]::IsNullOrWhiteSpace($expectedPublisher)) {
+    throw "AUTHENTICODE_EXPECTED_PUBLISHER is required. A release cannot be staged without verified Authenticode publisher identity."
+}
+
 $targetBase = if ([IO.Path]::IsPathRooted($TargetDir)) {
     [IO.Path]::GetFullPath($TargetDir)
 } else {
@@ -70,6 +75,23 @@ if (-not (Test-Path -LiteralPath $signatureSource)) {
 $binarySource = Join-Path $targetRelease "emunshi-desktop.exe"
 if (-not (Test-Path -LiteralPath $binarySource)) {
     throw "The release binary was not found at $binarySource."
+}
+
+# Both the application binary and the NSIS installer must already carry a valid
+# Authenticode signature before any asset is staged. This is deliberately a
+# hard gate: an unsigned candidate must never be renamed into release/.
+$global:LASTEXITCODE = 0
+& (Join-Path $PSScriptRoot "release\verify-authenticode.ps1") -Paths @($installerSource.FullName, $binarySource) -ExpectedPublisher $expectedPublisher
+if ($LASTEXITCODE -ne 0) {
+    throw "The build outputs failed Authenticode verification; refusing to stage unsigned or untrusted assets."
+}
+$installerVersion = (Get-Item -LiteralPath $installerSource.FullName).VersionInfo
+$binaryVersion = (Get-Item -LiteralPath $binarySource).VersionInfo
+if ($installerVersion.FileVersion -ne $Version -or $installerVersion.ProductVersion -ne $Version) {
+    throw "Installer PE metadata version does not match application version $Version."
+}
+if ($binaryVersion.FileVersion -ne $Version -or $binaryVersion.ProductVersion -ne $Version) {
+    throw "Application binary PE metadata version does not match application version $Version."
 }
 
 if (Test-Path -LiteralPath $output) {
@@ -107,9 +129,10 @@ To use it:
   2. Run e-Munshi-Desktop.exe.
   3. Sign in through the official e-Munshi workspace.
 
-No installer or administrator rights are required for the portable copy, but
-Windows may show a SmartScreen warning because this release does not carry an
-Authenticode publisher certificate. Verify SHA256SUMS.txt before running it.
+No installer or administrator rights are required for the portable copy. The
+executable is Authenticode-signed by the publisher identified in the release
+verification evidence. Confirm the publisher and SHA-256 value before running
+it; never bypass or disable SmartScreen or other Windows protections.
 
 For normal school deployments, signed in-app updates, Start menu shortcuts and
 uninstall support, use the NSIS installer instead. The portable ZIP is updated
@@ -174,6 +197,12 @@ $checksumLines = @(
     "$notesHash  RELEASE_NOTES.md"
 ) -join "`n"
 Write-Utf8NoBom (Join-Path $output "SHA256SUMS.txt") ($checksumLines + "`n")
+
+$global:LASTEXITCODE = 0
+& (Join-Path $PSScriptRoot "release\verify-release-metadata.ps1") -ReleaseDir $output -Version $Version -Tag $Tag
+if ($LASTEXITCODE -ne 0) {
+    throw "Staged release metadata failed consistency verification."
+}
 
 Write-Host "Release assets staged in $output"
 Get-ChildItem -LiteralPath $output -File | Sort-Object Name |

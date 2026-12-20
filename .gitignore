@@ -8,8 +8,10 @@ src-tauri/target/
 .env
 .env.local
 .env.*.local
-release/
-artifacts/
+/release/
+/artifacts/
+/store-msix/
+/store-submission/
 
 # Test and tool reports
 coverage/

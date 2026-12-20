@@ -1,7 +1,9 @@
 # Installation, First Launch and Removal
 
-This guide is for end users and school IT staff installing **e-Munshi Desktop
-1.0.0** on Windows x64.
+This guide is for end users and school IT staff installing **e-Munshi Desktop**
+on Windows x64 from an approved GitHub Release. The current stable tag is
+**v1.0.0**; the **v1.0.1** emergency remediation candidate is not yet published.
+Do not install unsigned local candidates or artifacts from a mirror.
 
 ## 1. Before you begin
 
@@ -16,9 +18,11 @@ Download only from the repository's
 [GitHub Releases page](https://github.com/admin-smkmil/emunshi/releases). Do not
 use a mirror or an installer attached to an issue or chat message.
 
-For v1.0.0 download these files into the same folder:
+No GitHub Release currently exists for v1.0.0 or v1.0.1. Once the repository owner
+approves and publishes the remediated candidate, download these files from that
+Release into the same folder (replace `<version>` with the Release version):
 
-- `e-Munshi-Desktop-1.0.0-windows-x64-setup.exe`
+- `e-Munshi-Desktop-<version>-windows-x64-setup.exe`
 - `SHA256SUMS.txt`
 
 The portable ZIP is optional and is described in section 6.
@@ -28,8 +32,10 @@ The portable ZIP is optional and is described in section 6.
 Open PowerShell in the download folder and run:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\e-Munshi-Desktop-1.0.0-windows-x64-setup.exe
+Get-FileHash -Algorithm SHA256 .\e-Munshi-Desktop-<version>-windows-x64-setup.exe
 Get-Content .\SHA256SUMS.txt
+Get-AuthenticodeSignature .\e-Munshi-Desktop-<version>-windows-x64-setup.exe |
+  Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
 ```
 
 The computed hash must match the installer's line in `SHA256SUMS.txt` (case does
@@ -37,12 +43,22 @@ not matter). Also compare the file name in the checksum file with what you
 downloaded. If the values differ, delete the file and download again from the
 official release.
 
+The remediated pipeline requires a **CA-issued Authenticode signature** on the
+installer and portable executable, using SHA-256 and a trusted RFC 3161 timestamp.
+`Status` must be `Valid`, the signer certificate must chain to a trusted CA and its
+subject must match the publisher named in the Release notes. **If `Status` is
+`NotSigned`, `HashMismatch`, `UnknownError`, `NotTrusted` or the publisher does not
+match, stop and do not run the file.** Minisign is the separate updater signature
+and is not a substitute for Authenticode.
+
 ## 3. Install
 
-1. Double-click `e-Munshi-Desktop-1.0.0-windows-x64-setup.exe`.
-2. Windows may show a SmartScreen warning because this release is not signed with
-   an Authenticode publisher certificate. Confirm the hash first, then choose the
-   option to continue only if you trust the official GitHub release.
+1. After both hash and Authenticode verification pass, double-click the downloaded
+   installer.
+2. If Windows shows a warning you cannot resolve through the verified publisher
+   information, stop. **Never bypass or disable SmartScreen or Windows
+   protections.** An unsigned or invalidly signed remediated candidate is a release
+   blocker, not something to run anyway.
 3. Follow the installer. The default installation is **per-user** and does not
    require administrator approval.
 4. If WebView2 Runtime is missing, the installer launches Microsoft's embedded
@@ -53,6 +69,15 @@ official release.
 The installer is built with Tauri's NSIS bundler and uses the product name
 `e-Munshi Desktop`. It creates a Start menu shortcut and registers an uninstall
 entry for the current Windows user.
+
+### Microsoft Store (MSIX) edition
+
+The planned Microsoft Store edition is an unsigned x64 MSIX package that
+Microsoft Store re-signs after certification. Store installs are updated by
+Microsoft Store; the GitHub/NSIS in-app updater is disabled in that build.
+There is no published Store listing or real-identity Store package yet; Partner
+Center identity and Store submission approvals are owner actions. See
+[docs/MICROSOFT_STORE.md](MICROSOFT_STORE.md) for the Store flow and current status.
 
 ## 4. First launch
 
@@ -95,11 +120,12 @@ When you finish:
 The portable package is intended for controlled offline distribution or
 administrator testing:
 
-1. Verify `e-Munshi-Desktop-1.0.0-windows-x64-portable.zip` against
+1. Verify `e-Munshi-Desktop-<version>-windows-x64-portable.zip` against
    `SHA256SUMS.txt`.
 2. Extract the whole ZIP to a writable folder.
 3. Read `PORTABLE-README.txt` inside the folder.
-4. Run `e-Munshi-Desktop.exe`.
+4. Verify `Get-AuthenticodeSignature .\e-Munshi-Desktop.exe` reports `Valid` for
+   the expected publisher before running it.
 
 The portable copy does not create Start menu or uninstall entries. It is updated
 by replacing it with a verified newer release. Use the NSIS installer for normal
@@ -114,8 +140,9 @@ restarts the app. You can also use **Settings → Check for updates** or the men
 
 **By installing over the existing app:** download the newer official installer,
 verify it, and run it. The per-user app configuration and WebView2 profile are
-preserved. There was no public desktop version before 1.0.0, so no upgrade from an
-older desktop release is claimed.
+preserved. **Upgrade validation from the v1.0.0 installed baseline to the signed
+v1.0.1 candidate is a mandatory pre-publication QA gate and has not yet been
+performed.** There was no public GitHub Release before 1.0.0.
 
 If update checking fails, the installed app remains usable. Check your internet
 connection and whether a stable signed release is published; never install an
@@ -144,7 +171,9 @@ leftover profile directory.
 - Allow WebView2 runtime installation if PCs do not already have it.
 - Do not disable TLS inspection failures or certificate checks to make the app
   connect. Fix the device's trust store/time or network proxy instead.
-- Authenticode signing and Windows 10 hardware acceptance testing are outstanding
-  release prerequisites for a wider managed rollout.
+- A trusted CA-issued Authenticode credential, Windows 10 hardware acceptance
+  testing and signed-installer installation/upgrade/removal QA are outstanding
+  release prerequisites for a wider managed rollout. See the remediation reports
+  under `reports/release-remediation/`.
 
 More help is in [TROUBLESHOOTING.md](TROUBLESHOOTING.md) and [SUPPORT.md](../SUPPORT.md).

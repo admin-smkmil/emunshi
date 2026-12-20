@@ -151,30 +151,75 @@ browser download policy and user judgement still apply.
 
 ## 8. Update authenticity and release security
 
-- Tauri's updater checks `latest.json` from the latest stable GitHub Release of the
-  repository and verifies the NSIS package's Minisign signature with the public key
-  compiled into `tauri.conf.json`.
-- The private key exists only on maintainer-controlled storage and in GitHub
-  Actions Secrets. It is never committed, printed by the staging script or
-  embedded in the app.
-- `release.yml` checks that `TAURI_SIGNING_PRIVATE_KEY` is present and fails before
-  build if absent. Signing/packaging errors fail the job; no unsigned fallback is
-  published.
-- The release workflow runs only for `v*` tags; validates SemVer agreement across
-  manifests/changelog; requires the tag commit to be an ancestor of `main`; runs
-  quality, UI, Rust, live reachability, audit and secret checks; builds the signed
-  package; stages assets; verifies SHA-256 checksums; then a separate publish job
-  with `contents: write` creates the GitHub Release.
-- CI and build jobs have read-only repository permissions. Release publication does
-  not occur if critical checks fail.
-- Updater signing is separate from Windows Authenticode. The 1.0.0 binary is not
-  Authenticode-signed; this is visible to users through SmartScreen and documented
-  as an outstanding release-engineering task.
+Two independent signing systems are mandatory for the 1.0.1 remediation candidate:
+
+- **Tauri updater / Minisign:** Tauri checks `latest.json` from the latest stable
+  GitHub Release and verifies the NSIS package's Minisign signature with the public
+  key compiled into `src-tauri/tauri.conf.json`. The private key is held only in
+  maintainer-controlled storage and GitHub Actions Secrets. The release workflow
+  requires both `TAURI_SIGNING_PRIVATE_KEY` and
+  `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, validates their shape, and runs a
+  non-destructive probe proving the key/password pair verifies against the
+  committed public key before building. The updater signature is applied **after**
+  the final Authenticode signing because it covers the complete installer bytes.
+- **Windows Authenticode:** the application binary is signed first, bundled into
+  NSIS without binary patching (so the embedded binary keeps its signature), then
+  the final installer is signed. `AUTHENTICODE_PFX_BASE64` and
+  `AUTHENTICODE_PFX_PASSWORD` are repository secrets; the PFX must contain one
+  currently valid Code Signing certificate with the Code Signing EKU and a chain to
+  a trusted CA. `AUTHENTICODE_EXPECTED_PUBLISHER` must match its subject and
+  `AUTHENTICODE_TIMESTAMP_URL` supplies the RFC 3161 timestamp service (DigiCert
+  default). Signing uses SHA-256 file digest and SHA-256 RFC 3161 timestamping.
+  The PFX is written only to an ACL-restricted ephemeral directory under the runner
+  temp path and removed in a `finally` block; password/key material is never
+  printed.
+- **Independent verification:** after signing, each Windows executable is checked
+  with `Get-AuthenticodeSignature` (`Valid`), timestamp presence, publisher match,
+  trusted chain, and `signtool verify /pa /all`. The updater signature is verified
+  independently with `src-tauri/examples/verify-updater-signature.rs` against the
+  committed public key. The staged installer, portable executable inside the ZIP,
+  `latest.json`, notes and `SHA256SUMS.txt` are rechecked in the publish job after
+  artifact download. Any missing credential or failed check aborts; there is no
+  unsigned/self-signed fallback, `continue-on-error`, or `|| true` bypass.
+- **Publication authorization:** `release.yml` runs only for `v*` tags, requires the
+  tag commit to be an ancestor of `main`, and validates SemVer consistency across
+  manifests, changelog, app fallback version and release-notes placeholders. The
+  build job is read-only. Only the publish job has `contents: write`, and it is
+  gated by a protected `release` environment with required reviewers plus a
+  repository variable `RELEASE_AUTHORIZATION` equal to the exact tag. A successful
+  build alone therefore never publishes a Release.
+- **Historical v1.0.0 candidate:** the existing local 1.0.0 candidate was not
+  Authenticode-signed and is not eligible for this remediated release. The
+  remediated pipeline fails closed until a trusted certificate is provisioned;
+  self-signed certificates are rejected by chain verification and test helpers are
+  clearly test-only.
+- **Microsoft Store MSIX channel:** `.github/workflows/store-package.yml` builds a
+  separate x64 desktop-bridge MSIX with the `store-channel` Cargo feature, which
+  does not register the GitHub/NSIS updater. The manifest uses only the
+  `runFullTrust` restricted capability and the committed authoritative Partner
+  Center identity in `packaging/msix/store-identity.json`. `scripts/store/MsixTools.ps1`
+  enforces those expected values and rejects differing config/environment/manifest
+  identity. `scripts/store/validate-msix.ps1` checks expected
+  identity/publisher, version/architecture, icon dimensions, executable version,
+  required resources, absence of extra protocol/file extensions and AppxBlockMap
+  full-file SHA-256 hashes. The package is intentionally unsigned for Store
+  ingestion (validator rejects an `AppxSignature.p7x` development signature);
+  Microsoft Store re-signs after certification. This does **not** replace the
+  Authenticode requirement for GitHub direct installers.
+- **Store submission control:** `.github/workflows/store-submission.yml` is
+  `workflow_dispatch` only, uses protected environment `microsoft-store` with
+  required reviewers, requires typed `SUBMIT <version>` confirmation and
+  Partner Center API secrets, downloads and revalidates the exact-commit verified
+  `store-msix` artifact, and uses the official Microsoft Store Developer CLI.
+  Tag pushes never submit to Store; first publication is an owner action in
+  Partner Center. The workflow has no GitHub write permission and never touches a
+  GitHub Release.
 
 ## 9. Secrets, dependencies and supply chain
 
-- `.gitignore` excludes `.env`, keys, certificates, release output, build output
-  and local reports.
+- `.gitignore` excludes `.env`, keys, certificates, build output and the
+  repository-root generated `/release/` staging directory. The root-anchored rule
+  keeps `scripts/release/` signing and verification helpers tracked.
 - `scripts/check-secrets.mjs` scans non-ignored project files for private-key
   blocks, common provider tokens, credential-bearing database URLs, non-empty
   signing-secret assignments and secret-like filenames. Findings print paths and
@@ -182,6 +227,10 @@ browser download policy and user judgement still apply.
 - `npm ci` uses the committed lockfile. `npm audit --audit-level=high` runs in CI
   and release jobs. `cargo audit --file src-tauri/Cargo.lock` runs in CI against
   the RustSec advisory database.
+- `npm run validate` runs version/workflow/lint/typecheck/unit/release-gate/
+  signature/build/secret checks locally. `scripts/release/tests/` covers missing
+  updater secrets, invalid/tampered signatures, missing/untrusted Authenticode
+  credentials, tag/version drift, missing assets and bad checksums/metadata.
 - Dependabot monitors npm, Cargo and GitHub Actions weekly.
 - Third-party dependencies are kept deliberately small; see
   [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). No CDN-hosted libraries are
@@ -212,6 +261,7 @@ desktop client does not alter or duplicate those audit events.
 - Do not load remote scripts into the local hub.
 - Re-run policy tests before changing allowlists; add tests for each new host/path.
 - Rotate the signing key only with a documented migration plan.
-- Obtain Authenticode signing and complete Windows 10 and authenticated manual
+- Provision a legitimate CA-issued Authenticode certificate and complete signed
+  Windows install/upgrade/uninstall/reinstall, Windows 10 and authenticated manual
   acceptance testing before claiming enterprise-grade trust or full platform
-  qualification.
+  qualification. See `reports/release-remediation/`.

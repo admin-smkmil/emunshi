@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "displayName": "e-Munshi Desktop",
+  "publisherDisplayName": "GYTech | Digital Services Solutions",
+  "description": "Windows desktop gateway to the e-Munshi Digital Ecosystem for SMK Munshi Ibrahim.",
+  "applicationId": "eMunshiDesktop",
+  "executable": "emunshi-desktop.exe",
+  "minimumWindowsVersion": "10.0.17763.0",
+  "maximumWindowsVersionTested": "10.0.26100.0",
+  "language": "en-us",
+  "backgroundColor": "#f2f6fb",
+  "requiredAssets": {
+    "StoreLogo.png": { "width": 50, "height": 50, "manifestPath": "Assets\\StoreLogo.png" },
+    "Square150x150Logo.png": { "width": 150, "height": 150, "manifestPath": "Assets\\Square150x150Logo.png" },
+    "Square44x44Logo.png": { "width": 44, "height": 44, "manifestPath": "Assets\\Square44x44Logo.png" }
+  },
+  "resourceFiles": [
+    "LICENSE.txt",
+    "NOTICE.txt",
+    "THIRD_PARTY_NOTICES.md",
+    "STORE-CHANNEL-README.txt"
+  ],
+  "distributionChannel": "store",
+  "storeSigning": "Microsoft Store re-signs the unsigned package during publishing after certification; no publisher Authenticode certificate is required for this channel."
+}

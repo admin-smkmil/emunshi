@@ -5,6 +5,7 @@ export interface TauriMockScenario {
   autoOpenWorkspace?: boolean;
   checkUpdatesOnStart?: boolean;
   updateVersion?: string | null;
+  distributionChannel?: "direct" | "store";
 }
 
 /**
@@ -67,7 +68,7 @@ export function installTauriMock(scenario: TauriMockScenario): void {
         }
         return {
           rid: 1,
-          currentVersion: "1.0.0",
+          currentVersion: "1.0.1",
           version: scenario.updateVersion,
           date: checkedAt,
           body: "Security and reliability improvements for the desktop workspace.",
@@ -79,13 +80,14 @@ export function installTauriMock(scenario: TauriMockScenario): void {
       }
       if (command === "get_desktop_info") {
         return {
-          appVersion: "1.0.0",
+          appVersion: "1.0.1",
           tauriVersion: "2.13.1",
           os: "Windows",
           arch: "x64",
           webviewVersion: "143.0.3650.0",
           workspaceOrigin: "https://emunshi.great-site.net",
           buildProfile: "Release build",
+          distributionChannel: scenario.distributionChannel ?? "direct",
         };
       }
       if (command === "get_settings") {
