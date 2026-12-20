@@ -113,9 +113,17 @@ web/database change was performed. Existing v1.0.0 history is untouched.
   `main`; **not merged**.
 - Workflows: `CI`, `Release`, `Microsoft Store MSIX Package`,
   `Microsoft Store Submission (Manual Approval)`.
-- New dual-channel commit(s), PR CI run IDs and conclusions are appended below
-  after push. Prior head `bdec992811f8fc04d920dbf6b629b77c264e8295` had successful
-  CI run `50629336708` before this dual-channel increment.
+- Dual-channel implementation commit: `9e9e7568b12d21bc2dd8a41d08e63af604859db2`.
+  PR CI run [`50632890412`](https://github.com/admin-smkmil/emunshi/actions/runs/50632890412)
+  on that commit: **SUCCESS** — all four jobs passed (Frontend quality and UI
+  tests; Rust formatting, lint and unit tests; Dependency and secret scanning;
+  Windows release build verification, including Store-channel build and MSIX
+  fixture tests).
+- Prior head `bdec992811f8fc04d920dbf6b629b77c264e8295` had successful CI run
+  [`50629336708`](https://github.com/admin-smkmil/emunshi/actions/runs/50629336708)
+  before this dual-channel increment.
+- This final report-update commit is documentation-only; its CI outcome is linked
+  on PR #9.
 - Remote `main` remains `a2bb296…`; `v1.0.0` remains annotated tag object
   `6ab716…` → commit `6164b2e…`; GitHub Releases count remains 0.
 - GitHub Actions configuration at audit: only two secret names
@@ -185,8 +193,8 @@ web/database change was performed. Existing v1.0.0 history is untouched.
 - Dependency audits: `npm audit --audit-level=high` — 0 vulnerabilities; `cargo audit`
   exit 0 with 4 existing unmaintained warnings (`chrono`, `zbus_names`, `zvariant`,
   `zvariant_derive`); SBOM generated with 770 components (271 npm, 499 cargo).
-- Secret scan passed (latest count 131 files at time of validation; final docs scan
-  repeated before push). No credentials/keys/PFX added.
+- Secret scan passed across 132 project text files in the final pre-push validation
+  run. No credentials/keys/PFX added.
 - Outstanding risks/blockers: owner credentials/identity/approvals; real signed
   direct installer QA and real-identity Store package QA; Store listing privacy/
   legal/age-rating/pricing fields owner-confirmed; placeholder Store package cannot
