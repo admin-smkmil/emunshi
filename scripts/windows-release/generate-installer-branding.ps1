@@ -72,12 +72,12 @@ try {
     Draw-LeftText $header.Graphics "e-Munshi Desktop" $fontSub $brushSlate 58 33
     Save-BrandBitmap $header (Join-Path $out "nsis-header.bmp")
 
-    # NSIS MUI welcome/finish sidebar: high-resolution 3x artwork (750x1344)
-    # for the logical 250x448 hero control. Rendering the crest and typography at
-    # 3x and letting Windows downscale keeps the sidebar sharp at 125%/150% DPI.
-    $script:lastWidth = 750; $script:lastHeight = 1344
-    $sidebar = New-Canvas 750 1344 $deepNavy
-    $sidebar.Graphics.ScaleTransform(3, 3)
+    # NSIS MUI welcome/finish sidebar: native 125% DPI bitmap (312x560) for the
+    # logical 250x448 hero control. Using the actual physical pixels avoids the
+    # blur from GDI stretching a 250px source or over-sampling a 3x source.
+    $script:lastWidth = 312; $script:lastHeight = 560
+    $sidebar = New-Canvas 312 560 $deepNavy
+    $sidebar.Graphics.ScaleTransform(1.25, 1.25)
     $gradient = New-Object Drawing.Drawing2D.LinearGradientBrush((New-Object Drawing.Rectangle(0, 0, 250, 448)), $deepNavy, $midNavy, [single]90)
     $sidebar.Graphics.FillRectangle($gradient, 0, 0, 250, 448)
     $gradient.Dispose()

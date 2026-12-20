@@ -43,7 +43,7 @@ from `assets/branding/app-icon.png` by
 [`scripts/windows-release/generate-installer-branding.ps1`](../scripts/windows-release/generate-installer-branding.ps1):
 
 - NSIS header/uninstaller header `src-tauri/branding/nsis-header.bmp` (150×57)
-- NSIS high-resolution 3× SMKMIL hero/finish sidebar `src-tauri/branding/nsis-sidebar.bmp` (750×1344 source for the logical 250×448 control, sharp at 125%/150% DPI)
+- NSIS DPI-native SMKMIL hero/finish sidebar `src-tauri/branding/nsis-sidebar.bmp` (312×560 pixels matching the 125%-scaled 250×448 logical control, so no blurry GDI upscale on the release host; crest and typography rendered at native size)
 - WiX MSI banner `src-tauri/branding/wix-banner.bmp` (493×58)
 - WiX MSI dialog `src-tauri/branding/wix-dialog.bmp` (493×312)
 

@@ -86,7 +86,7 @@ test("NSIS installer and WiX MSI UI use SMKMIL crest branding (installer EXE ico
     return { width: b.readInt32LE(18), height: Math.abs(b.readInt32LE(22)), bits: b.readUInt16LE(28) };
   };
   assert.deepEqual(bmpDimensions("branding/nsis-header.bmp"), { width: 150, height: 57, bits: 24 });
-  assert.deepEqual(bmpDimensions("branding/nsis-sidebar.bmp"), { width: 750, height: 1344, bits: 24 });
+  assert.deepEqual(bmpDimensions("branding/nsis-sidebar.bmp"), { width: 312, height: 560, bits: 24 });
   assert.deepEqual(bmpDimensions("branding/wix-banner.bmp"), { width: 493, height: 58, bits: 24 });
   assert.deepEqual(bmpDimensions("branding/wix-dialog.bmp"), { width: 493, height: 312, bits: 24 });
   const generator = readText("scripts/windows-release/generate-installer-branding.ps1");
