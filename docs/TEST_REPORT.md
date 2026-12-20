@@ -49,7 +49,7 @@ All commands ran from the repository root in PowerShell.
 | `cargo test ... live_probe_reaches_production -- --ignored --nocapture` | **Passed** | Live DNS → TCP 443 → TLS-verified HTTPS response from `emunshi.great-site.net`; final run ~3.1 s |
 | `cargo run --example verify-updater-signature -- <installer> <sig> <pubkey>` | **Passed** | Independently verified final staged installer bytes against the embedded Minisign public key; this is not merely a file-existence check |
 | Checksum self-verification | **Passed** | All five entries in `SHA256SUMS.txt` matched recalculated SHA-256 values after staging |
-| `cargo audit --file src-tauri/Cargo.lock` | **Not run locally** | Configured in GitHub CI security job; remote result is recorded in the GitHub validation addendum when available. `npm audit` covered the JavaScript tree locally. |
+| `cargo audit --file src-tauri/Cargo.lock` | **Passed (exit 0), with 4 allowed warnings** | 500 crate dependencies, **0 vulnerabilities**; 4 unmaintained-crate warnings: `chrono` 0.4.46 (direct, RUSTSEC-2026-0543) and `zbus_names` / `zvariant` / `zvariant_derive` (transitive Tauri/Linux D-Bus tree, RUSTSEC-2026-0371/0370/0372). No fixed upgrade exists for these warnings; review them in future dependency updates. `npm audit` covered the JavaScript tree. |
 
 ### Test coverage detail
 
@@ -177,14 +177,40 @@ a passing installation result.
 4. QA validates on Windows 10 x64 1809+ and with an authorised test account for
    login/MFA/RBAC/logout; records sanitised evidence.
 5. Decide/implement Authenticode signing or document formal acceptance of the warning.
-6. Run `cargo audit` via CI (and/or locally) and record the result.
-7. Independent security review if required by school governance.
+6. Independent security review if required by school governance.
 
 ## 6. GitHub CI and release validation addendum
 
-This section is completed after pushing the repository and observing GitHub Actions.
-At the time of the local checks above, Git authentication had been confirmed for a
-collaborator with push but not repository-admin rights, and no Actions signing secrets
-were visible; publication therefore depended on owner actions. The post-push addendum
-records the actual run URLs, conclusions, release URL (if any) and remaining owner
-actions; do not infer a successful GitHub Release from the local candidate above.
+### 6.1 Source publication and CI
+
+- Main was pushed to `https://github.com/admin-smkmil/emunshi` at commit
+  `e05d298edd3f015202a4c9e1d359bba8d87e2848` (`feat: deliver e-Munshi Desktop 1.0.0`).
+- The first CI run on that commit failed the frontend job at `npm run version:check`
+  because GitHub sets `GITHUB_REF_NAME=main` on a branch push and the script treated
+  every non-empty ref name as a release tag. The check was corrected in commit
+  `6164b2e79ad16a3b3b72f3313f5d00d6cdd095c0` (`fix(ci): only enforce version tag on
+  tag refs`): tag matching now applies only when `GITHUB_REF_TYPE=tag`, and the
+  staging script explicitly sets that type. Branch and mismatched-tag unit checks
+  were re-run locally before pushing.
+- **CI on `6164b2e`: SUCCESS** —
+  <https://github.com/admin-smkmil/emunshi/actions/runs/50617440852>.
+  All four jobs completed successfully:
+  - Frontend quality and UI tests — `success`
+  - Dependency and secret scanning (npm audit, secret scan, cargo-audit) — `success`
+  - Rust formatting, lint and unit tests — `success`
+  - Windows release build verification — `success`
+- The CI build-verification job uploaded the unsigned workflow artifact
+  `ci-windows-x64-installer` (4,461,306 bytes, artifact id `17363226811`, retained
+  7 days, not a production release).
+- Six Dependabot PRs were opened after the initial push (action major updates,
+  TypeScript 7, base64 0.23). They were **not merged** for this release; the
+  validated source remains the commits above with the locked dependency versions
+  reported in THIRD_PARTY_NOTICES.md.
+
+### 6.2 Tag/release workflow and published Release
+
+This subsection is completed after the tag-triggered release workflow is observed.
+At the time of writing, no GitHub Release or tag exists yet; the tag is only pushed
+after the successful CI run above and is expected to be blocked by the required
+updater-signing repository secrets unless the owner has supplied them. The actual
+tag workflow conclusion and any Release URL are recorded below after that run.
