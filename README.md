@@ -17,11 +17,16 @@
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-> **Release status:** the first release is **v1.0.0**. The checked-in verification
-> record is [docs/TEST_REPORT.md](docs/TEST_REPORT.md); it distinguishes tests and
-> installer validation actually performed from outstanding Windows 10 and
-> authenticated-account acceptance testing. Download installers only from the
-> [GitHub Releases page](https://github.com/admin-smkmil/emunshi/releases).
+> **Release status:** the `v1.0.0` tag passed the CI gates and triggered the Release
+> workflow, but **no GitHub Release has been published yet**. The workflow passed tag
+> validation and stopped at its required updater-signing secret gate; publication
+> needs the repository owner to add the signing secrets and rerun the workflow.
+> The local signed candidate and its checksums were produced and verified outside
+> GitHub Releases. See [docs/TEST_REPORT.md](docs/TEST_REPORT.md) for the exact
+> evidence, asset hashes and remaining owner action; it also distinguishes validated
+> local checks from outstanding Windows 10, installer-prompt and authenticated
+> acceptance testing. Do not expect a downloadable release asset until that owner
+> action is complete.
 
 ## Overview
 
