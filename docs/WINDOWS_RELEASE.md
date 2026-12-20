@@ -35,6 +35,25 @@ The direct NSIS/portable/MSI packages use the normal **non-Store** build; the
 `store-channel` Cargo feature is not enabled. The Store MSIX remains its own
 independent build.
 
+### Installer branding
+
+The NSIS installer EXE and uninstaller explicitly use the SMKMIL crest icon
+(`src-tauri/icons/icon.ico`). Both installers use SMKMIL-branded artwork generated
+from `assets/branding/app-icon.png` by
+[`scripts/windows-release/generate-installer-branding.ps1`](../scripts/windows-release/generate-installer-branding.ps1):
+
+- NSIS header/uninstaller header `src-tauri/branding/nsis-header.bmp` (150×57)
+- NSIS welcome/finish sidebar `src-tauri/branding/nsis-sidebar.bmp` (164×314)
+- WiX MSI banner `src-tauri/branding/wix-banner.bmp` (493×58)
+- WiX MSI dialog `src-tauri/branding/wix-dialog.bmp` (493×312)
+
+`verify-release.ps1` extracts the actual NSIS EXE icon and compares it with the
+SMKMIL 32×32 crest, so a regression to the default NSIS installer icon fails
+validation. The MSI's Explorer file-association icon remains the standard Windows
+Installer icon; its wizard banner/dialog and the installed application's
+Add/Remove Programs icon use SMKMIL branding. Regenerate with
+`npm run branding:windows:installer`, review the four BMPs, then rebuild NSIS/MSI.
+
 ## Tauri configuration and build
 
 [`src-tauri/tauri.conf.json`](../src-tauri/tauri.conf.json) declares targets
@@ -131,7 +150,9 @@ publication. No release has been published by this preparation work.
   matches; manifest hashes/sizes and version/architecture/buildCommit/signing/
   Store provenance values are checked.
 - **NSIS:** PE/MZ file, PE version matches 1.0.1, 7-Zip structural/NSIS
-  recognition, signing status recorded.
+  recognition, signing status recorded. The actual installer EXE icon is extracted
+  and compared against the SMKMIL crest (mean absolute RGB difference threshold),
+  and all four SMKMIL installer BMP assets are checked for presence/dimensions.
 - **Portable ZIP:** exact six-entry inventory (exe, README, license/notice/
   third-party/readme), extraction, x64 PE, PE version 1.0.1, executable hash
   equals source binary, README version/no placeholders, launch smoke test

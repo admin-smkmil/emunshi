@@ -60,12 +60,19 @@
       "nsis": {
         "installMode": "currentUser",
         "languages": ["English"],
-        "displayLanguageSelector": false
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "headerImage": "branding/nsis-header.bmp",
+        "sidebarImage": "branding/nsis-sidebar.bmp",
+        "uninstallerHeaderImage": "branding/nsis-header.bmp"
       },
       "wix": {
         "version": "1.0.1.0",
         "upgradeCode": "d5ef2fd2-80a6-54f8-96c3-075d91cbd424",
-        "language": "en-US"
+        "language": "en-US",
+        "bannerPath": "branding/wix-banner.bmp",
+        "dialogImagePath": "branding/wix-dialog.bmp"
       }
     }
   },

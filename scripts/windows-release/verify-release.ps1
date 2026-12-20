@@ -12,6 +12,7 @@ param(
     [switch]$SkipLaunchTest
 )
 $ErrorActionPreference = "Stop"
+Add-Type -AssemblyName System.Drawing
 
 function Get-Sha256([string]$Path) { return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }
 function Get-BytePrefix([string]$Path, [int]$Count) {
@@ -40,6 +41,37 @@ function Get-PeMachine([string]$Path) {
 function Get-SigningStatus([string]$Path) {
     try { return [string](Get-AuthenticodeSignature -FilePath $Path).Status }
     catch { return "Unavailable" }
+}
+function Get-ImageFingerprint([Drawing.Image]$Image) {
+    $small = New-Object Drawing.Bitmap(16, 16)
+    $graphics = [Drawing.Graphics]::FromImage($small)
+    try {
+        $graphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+        $graphics.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+        $graphics.DrawImage($Image, 0, 0, 16, 16)
+        $values = New-Object System.Collections.Generic.List[int]
+        for ($y = 0; $y -lt 16; $y++) {
+            for ($x = 0; $x -lt 16; $x++) {
+                $pixel = $small.GetPixel($x, $y)
+                $values.Add($pixel.R); $values.Add($pixel.G); $values.Add($pixel.B)
+            }
+        }
+        return $values.ToArray()
+    }
+    finally { $graphics.Dispose(); $small.Dispose() }
+}
+function Get-IconFingerprint([string]$Path) {
+    $icon = [Drawing.Icon]::ExtractAssociatedIcon($Path)
+    if ($null -eq $icon) { return $null }
+    $bitmap = $icon.ToBitmap()
+    try { return Get-ImageFingerprint $bitmap }
+    finally { $bitmap.Dispose(); $icon.Dispose() }
+}
+function Compare-Fingerprint([int[]]$A, [int[]]$B) {
+    if ($null -eq $A -or $null -eq $B -or $A.Length -ne $B.Length -or $A.Length -eq 0) { return 255.0 }
+    $total = 0
+    for ($i = 0; $i -lt $A.Length; $i++) { $total += [Math]::Abs([int]$A[$i] - [int]$B[$i]) }
+    return [Math]::Round($total / $A.Length, 2)
 }
 function Normalize-Guid([string]$Value) {
     if ([string]::IsNullOrWhiteSpace($Value)) { return "" }
@@ -125,6 +157,36 @@ try {
     if ($sevenZip) {
         $listOutput = (& $sevenZip l -slt $nsis 2>&1 | Out-String)
         Add-Check "7-Zip recognizes the NSIS installer" ($LASTEXITCODE -eq 0 -and ($listOutput -match 'Nullsoft|NSIS|Nsis')) (($listOutput -split "`r?`n" | Select-String -Pattern 'Type =|Physical Size|Path =' | Select-Object -First 3 | ForEach-Object { $_.Line.Trim() }) -join ' | ')
+    }
+
+    # Installer branding: the NSIS EXE itself must carry the SMKMIL crest icon,
+    # and both installer UIs must use the committed SMKMIL branding bitmaps.
+    $tauriConfig = Get-Content -LiteralPath (Join-Path $root 'src-tauri\tauri.conf.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    Add-Check "NSIS installer/uninstaller icons are explicitly configured" ((([string]$tauriConfig.bundle.windows.nsis.installerIcon) -eq 'icons/icon.ico') -and (([string]$tauriConfig.bundle.windows.nsis.uninstallerIcon) -eq 'icons/icon.ico')) "installerIcon=$($tauriConfig.bundle.windows.nsis.installerIcon)"
+    $appIconSource = [Drawing.Image]::FromFile((Join-Path $root 'src-tauri\icons\32x32.png'))
+    try { $expectedAppIconFingerprint = Get-ImageFingerprint $appIconSource } finally { $appIconSource.Dispose() }
+    $nsisIconFingerprint = Get-IconFingerprint $nsis
+    $nsisIconDiff = Compare-Fingerprint $nsisIconFingerprint $expectedAppIconFingerprint
+    Add-Check "NSIS installer EXE icon matches the SMKMIL crest app icon (not default NSIS)" ($nsisIconDiff -le 25.0) "mean absolute RGB difference=$nsisIconDiff (expected <=25; default NSIS icon fails)"
+    $brandingAssets = @(
+        @{ Relative = 'src-tauri\branding\nsis-header.bmp'; Width = 150; Height = 57; Purpose = 'NSIS header / uninstaller header' },
+        @{ Relative = 'src-tauri\branding\nsis-sidebar.bmp'; Width = 164; Height = 314; Purpose = 'NSIS welcome and finish sidebar' },
+        @{ Relative = 'src-tauri\branding\wix-banner.bmp'; Width = 493; Height = 58; Purpose = 'WiX MSI banner' },
+        @{ Relative = 'src-tauri\branding\wix-dialog.bmp'; Width = 493; Height = 312; Purpose = 'WiX MSI dialog graphic' }
+    )
+    foreach ($brandAsset in $brandingAssets) {
+        $brandPath = Join-Path $root $brandAsset.Relative
+        $brandOk = $false
+        $brandDetail = "missing: $brandPath"
+        if (Test-Path -LiteralPath $brandPath -PathType Leaf) {
+            try {
+                $brandImage = [Drawing.Image]::FromFile($brandPath)
+                try { $brandOk = ($brandImage.Width -eq $brandAsset.Width -and $brandImage.Height -eq $brandAsset.Height) } finally { $brandImage.Dispose() }
+                $brandDetail = "dimensions=$($brandAsset.Width)x$($brandAsset.Height)"
+            }
+            catch { $brandDetail = $_.Exception.Message }
+        }
+        Add-Check "SMKMIL installer branding asset present: $($brandAsset.Purpose)" $brandOk $brandDetail
     }
 
     # Portable ZIP checks and launch smoke test.
@@ -247,7 +309,7 @@ try {
         checks = $script:checks
         failures = $script:failures
         signing = $signing
-        nsis = [ordered]@{ file = [IO.Path]::GetFileName($nsis); sizeBytes = (Get-Item -LiteralPath $nsis).Length; sha256 = (Get-Sha256 $nsis); machine = $nsisMachine; fileVersion = $nsisVersion.FileVersion; productVersion = $nsisVersion.ProductVersion; installationTest = "NOT TESTED" }
+        nsis = [ordered]@{ file = [IO.Path]::GetFileName($nsis); sizeBytes = (Get-Item -LiteralPath $nsis).Length; sha256 = (Get-Sha256 $nsis); machine = $nsisMachine; fileVersion = $nsisVersion.FileVersion; productVersion = $nsisVersion.ProductVersion; installerIconMeanAbsoluteRgbDifference = $nsisIconDiff; installerIconExpected = "SMKMIL crest from src-tauri/icons/icon.ico"; brandingAssets = $brandingAssets; installationTest = "NOT TESTED" }
         portable = [ordered]@{ file = [IO.Path]::GetFileName($zip); sizeBytes = (Get-Item -LiteralPath $zip).Length; sha256 = (Get-Sha256 $zip); entries = $entryNames; launchSmoke = $launchSmoke; executableSha256 = if (Test-Path -LiteralPath $portableExe) { Get-Sha256 $portableExe } else { "" } }
         msi = [ordered]@{ file = [IO.Path]::GetFileName($msi); sizeBytes = (Get-Item -LiteralPath $msi).Length; sha256 = (Get-Sha256 $msi); properties = $msiProps; administrativeExtraction = if ($msiProc.ExitCode -eq 0) { "passed" } else { "failed" }; extractedExecutableSha256 = $msiExecutableSha256; extractedExecutableMachine = $msiExecutableMachine; extractedExecutableFileVersion = $msiExecutableVersion; installationTest = "NOT TESTED" }
         storeMsix = [ordered]@{ file = [IO.Path]::GetFileName($store); sizeBytes = (Get-Item -LiteralPath $store).Length; sha256 = $storeHash; provenanceRunId = [int64]$config.storeArtifact.workflowRunId; validation = if ($LASTEXITCODE -eq 0) { "passed" } else { "failed" } }

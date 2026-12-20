@@ -28,6 +28,7 @@
     "release:lint-workflows": "node scripts/release/validate-workflows.mjs",
     "release:stage": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stage-release.ps1",
     "build:windows:direct": "tauri build --bundles nsis,msi --config packaging/windows-release/tauri.direct-release.json",
+    "branding:windows:installer": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows-release/generate-installer-branding.ps1",
     "release:windows:stage": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows-release/stage-release.ps1",
     "release:windows:verify": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows-release/verify-release.ps1",
     "test:windows-release": "node --test scripts/windows-release/tests/windows-release.test.mjs",

@@ -70,6 +70,30 @@ test("Tauri direct build configuration enables NSIS and WiX MSI without Store-ch
   assert.ok(!tauri.bundle.targets.includes("store-channel"));
 });
 
+test("NSIS installer and WiX MSI UI use SMKMIL crest branding (installer EXE icon explicitly set)", () => {
+  assert.equal(tauri.bundle.windows.nsis.installerIcon, "icons/icon.ico");
+  assert.equal(tauri.bundle.windows.nsis.uninstallerIcon, "icons/icon.ico");
+  assert.equal(tauri.bundle.windows.nsis.headerImage, "branding/nsis-header.bmp");
+  assert.equal(tauri.bundle.windows.nsis.sidebarImage, "branding/nsis-sidebar.bmp");
+  assert.equal(tauri.bundle.windows.nsis.uninstallerHeaderImage, "branding/nsis-header.bmp");
+  assert.equal(tauri.bundle.windows.wix.bannerPath, "branding/wix-banner.bmp");
+  assert.equal(tauri.bundle.windows.wix.dialogImagePath, "branding/wix-dialog.bmp");
+  assert.ok(fs.statSync(path.join(root, "src-tauri", "icons", "icon.ico")).size > 1000);
+  const bmpDimensions = (relative) => {
+    const b = fs.readFileSync(path.join(root, "src-tauri", relative));
+    assert.equal(b.toString("ascii", 0, 2), "BM", `${relative} is not a BMP`);
+    return { width: b.readInt32LE(18), height: Math.abs(b.readInt32LE(22)), bits: b.readUInt16LE(28) };
+  };
+  assert.deepEqual(bmpDimensions("branding/nsis-header.bmp"), { width: 150, height: 57, bits: 24 });
+  assert.deepEqual(bmpDimensions("branding/nsis-sidebar.bmp"), { width: 164, height: 314, bits: 24 });
+  assert.deepEqual(bmpDimensions("branding/wix-banner.bmp"), { width: 493, height: 58, bits: 24 });
+  assert.deepEqual(bmpDimensions("branding/wix-dialog.bmp"), { width: 493, height: 312, bits: 24 });
+  const generator = readText("scripts/windows-release/generate-installer-branding.ps1");
+  assert.match(generator, /app-icon\.png/);
+  assert.match(generator, /SMK MUNSHI IBRAHIM/);
+  assert.match(pkg.scripts["branding:windows:installer"], /generate-installer-branding\.ps1/);
+});
+
 test("release notes and portable instructions name every asset and disclose unsigned direct packages and Store status", () => {
   const notes = readText("docs/releases/v1.0.1.md");
   for (const asset of [config.assets.nsis, config.assets.portable, config.assets.msi, config.assets.storeMsix]) {

@@ -52,6 +52,10 @@ No unreleased changes are recorded yet.
 - Tauri WiX MSI configuration with explicit stable Upgrade Code, MSI product
   version `1.0.1.0`, portable ZIP builder/instructions, release manifest with
   Store artifact provenance, and independent NSIS/portable/MSI/MSIX validation.
+- SMK Munshi Ibrahim installer branding: SMKMIL crest icon on the NSIS Setup EXE and
+  uninstaller, branded NSIS header/sidebar bitmaps and WiX MSI banner/dialog
+  artwork generated from the official crest; validation extracts the actual NSIS
+  installer icon and fails if it regresses to the default NSIS icon.
 - Manual-only `Windows Release (EXE, MSI, Portable ZIP, Store MSIX)` workflow with
   pinned Store artifact provenance, protected `release` environment publication
   gate and no tag-triggered duplicate release race.

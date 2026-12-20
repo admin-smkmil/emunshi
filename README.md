@@ -158,6 +158,11 @@ published by this preparation work):
 Always compare the downloaded installer or portable ZIP with `SHA256SUMS.txt`
 before running it.
 
+The NSIS Setup EXE and uninstaller use the SMKMIL school-crest icon, and the NSIS
+and MSI installer pages use SMKMIL-branded header/sidebar/dialog artwork. The
+normal Windows Installer association icon remains on the `.msi` file itself; the
+installed application, shortcuts and Add/Remove Programs entry use the crest.
+
 ```powershell
 Get-FileHash -Algorithm SHA256 .\e-Munshi-Desktop-Setup-v1.0.1.exe
 Get-Content .\SHA256SUMS.txt
