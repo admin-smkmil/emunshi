@@ -60,6 +60,8 @@ No unreleased changes are recorded yet.
   window: SMKMIL crest hero sidebar, primary **Install now** button,
   **Change install location...** picker, clean branded progress page without the
   developer log, and branded finish page with desktop-shortcut and launch actions.
+- High-resolution 3× SMKMIL crest/sidebar artwork (750×1344 source) so the hero
+  logo and typography stay crisp when Windows scales the installer at 125%/150% DPI.
 - Manual-only `Windows Release (EXE, MSI, Portable ZIP, Store MSIX)` workflow with
   pinned Store artifact provenance, protected `release` environment publication
   gate and no tag-triggered duplicate release race.

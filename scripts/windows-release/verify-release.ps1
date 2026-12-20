@@ -170,7 +170,7 @@ try {
     Add-Check "NSIS installer EXE icon matches the SMKMIL crest app icon (not default NSIS)" ($nsisIconDiff -le 25.0) "mean absolute RGB difference=$nsisIconDiff (expected <=25; default NSIS icon fails)"
     $brandingAssets = @(
         @{ Relative = 'src-tauri\branding\nsis-header.bmp'; Width = 150; Height = 57; Purpose = 'NSIS header / uninstaller header' },
-        @{ Relative = 'src-tauri\branding\nsis-sidebar.bmp'; Width = 250; Height = 448; Purpose = 'NSIS enlarged welcome hero and finish sidebar' },
+        @{ Relative = 'src-tauri\branding\nsis-sidebar.bmp'; Width = 750; Height = 1344; Purpose = 'NSIS high-resolution 3x SMKMIL hero/finish sidebar' },
         @{ Relative = 'src-tauri\branding\wix-banner.bmp'; Width = 493; Height = 58; Purpose = 'WiX MSI banner' },
         @{ Relative = 'src-tauri\branding\wix-dialog.bmp'; Width = 493; Height = 312; Purpose = 'WiX MSI dialog graphic' }
     )

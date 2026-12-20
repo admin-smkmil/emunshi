@@ -72,10 +72,12 @@ try {
     Draw-LeftText $header.Graphics "e-Munshi Desktop" $fontSub $brushSlate 58 33
     Save-BrandBitmap $header (Join-Path $out "nsis-header.bmp")
 
-    # NSIS MUI welcome/finish sidebar (250x448): enlarged hero crest for the
-    # custom wider welcome page; MUI's finish page scales the same artwork.
-    $script:lastWidth = 250; $script:lastHeight = 448
-    $sidebar = New-Canvas 250 448 $deepNavy
+    # NSIS MUI welcome/finish sidebar: high-resolution 3x artwork (750x1344)
+    # for the logical 250x448 hero control. Rendering the crest and typography at
+    # 3x and letting Windows downscale keeps the sidebar sharp at 125%/150% DPI.
+    $script:lastWidth = 750; $script:lastHeight = 1344
+    $sidebar = New-Canvas 750 1344 $deepNavy
+    $sidebar.Graphics.ScaleTransform(3, 3)
     $gradient = New-Object Drawing.Drawing2D.LinearGradientBrush((New-Object Drawing.Rectangle(0, 0, 250, 448)), $deepNavy, $midNavy, [single]90)
     $sidebar.Graphics.FillRectangle($gradient, 0, 0, 250, 448)
     $gradient.Dispose()
