@@ -1,18 +1,23 @@
-# Release Process — Emergency Remediation Runbook
+# Release Process — e-Munshi Desktop
 
-This runbook reflects the fail-closed release pipeline prepared on
-`release/emergency-pipeline-remediation`. It is for the repository owner and
-authorised release managers of `https://github.com/admin-smkmil/emunshi`.
+This runbook is for the repository owner and authorised release managers of
+`https://github.com/admin-smkmil/emunshi`. It covers the published v1.0.1
+multi-format release and the separate signed-updater and Store paths.
 
 ## 1. Current state and invariants
 
-- **Current stable tag:** `v1.0.0` at commit `6164b2e…` (immutable).
-- **Current `main` baseline:** `a2bb296…`; no GitHub Release exists.
-- **Candidate on the remediation branch:** `1.0.1`; no `v1.0.1` tag exists and no
-  tag may be created by this remediation task.
-- Merging the remediation PR does not publish a release.
+- **Latest published GitHub Release:** **v1.0.1** (21 December 2026),
+  <https://github.com/admin-smkmil/emunshi/releases/tag/v1.0.1>, targeting merged
+  `main` `171671d…`.
+- **Published Releases begin at v1.0.1.** The historical `v1.0.0` tag at
+  `6164b2e…` is immutable and has **no GitHub Release**; v1.0.0 and older are not
+  published releases.
+- **v1.0.1 provenance:** merged-main CI run `50711169238`, artifact
+  `windows-release-candidate` ID `17401180042`; downloaded and revalidated before
+  publication. v1.0.1 direct packages are unsigned; see
+  [RELEASE_STATUS.md](RELEASE_STATUS.md).
 - Never force-push, never delete/recreate/move an existing tag, never publish an
-  unsigned artifact, and never bypass SmartScreen or disable Windows protections.
+  misleading signature claim, and never bypass SmartScreen or disable Windows protections.
 - The production PHP application and database are outside desktop release scope.
 
 ## 2. Required repository configuration (owner/admin)
@@ -98,11 +103,18 @@ These direct packages are **unsigned** and the workflow does not publish
 `latest.json`/Minisign `.sig`; the separate tag-triggered signed `release.yml`
 remains the Authenticode + Minisign updater gate.
 
+**Published:** **v1.0.1** is the first and currently only GitHub Release; it was
+published on 21 December 2026 from the verified merged-main CI artifact after the
+account holder's instruction. The release is non-draft, non-prerelease and latest,
+with 7 assets. The historical `v1.0.0` tag has no Release. See
+[RELEASE_STATUS.md](RELEASE_STATUS.md).
+
 With `publish_release=true`, an existing matching `release_tag` and approval of
-the protected `release` environment, the publish job downloads the validated
-artifact, re-verifies it and uploads only verified assets with
+the protected `release` environment, the workflow publish job downloads the
+validated artifact, re-verifies it and uploads only verified assets with
 `gh release create --verify-tag --latest`. It refuses to overwrite an existing
-release. No GitHub Release is published by preparation/testing. See
+release. For future workflow-driven publication, owner/admin must configure and
+protect the `release` environment first. See
 [WINDOWS_RELEASE.md](WINDOWS_RELEASE.md) for exact asset names, validation,
 signing disclosure and release governance.
 

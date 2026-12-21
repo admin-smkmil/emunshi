@@ -17,6 +17,7 @@ installation and features.
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Detailed contributor workflow and change requirements |
 | [RELEASE_PROCESS.md](RELEASE_PROCESS.md) | One-time repo setup, signing secrets, version/tag/release runbook, verification, rollback |
 | [WINDOWS_RELEASE.md](WINDOWS_RELEASE.md) | Multi-format Windows release: NSIS EXE, portable ZIP, MSI, preserved Store MSIX, checksums, workflow and governance |
+| [RELEASE_STATUS.md](RELEASE_STATUS.md) | Current published release record: v1.0.1 assets/hashes/provenance, Release history, signing and Microsoft Store status |
 | [MICROSOFT_STORE.md](MICROSOFT_STORE.md) | Microsoft Store MSIX tool evaluation, Partner Center identity, Store packaging/submission workflows, signing separation and checklist |
 | [Store listing preparation](../store-listing/README.md) | Copy-ready Store listing text, screenshots, icon, privacy and age-rating notes (not submitted) |
 | [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) | Combined GitHub Releases and Microsoft Store pre-publication checklist |

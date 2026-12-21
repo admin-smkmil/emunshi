@@ -17,33 +17,32 @@
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-> **Dual-channel status — 21 December 2026:** the current stable tag remains
-> **`v1.0.0`** at commit `6164b2e…`; **no GitHub Release and no Store submission has
-> been published**. Branch `release/emergency-pipeline-remediation` (PR #9)
-> prepares candidate **`v1.0.1`** for two channels:
+> **Release status — 21 December 2026:** **e-Munshi Desktop v1.0.1** is the latest
+> published GitHub Release: [v1.0.1 Release notes](https://github.com/admin-smkmil/emunshi/releases/tag/v1.0.1).
 >
-> - **GitHub Releases (direct NSIS + portable):** separate fail-closed Minisign and
->   Windows Authenticode gates, independent verification and protected publication;
->   **BLOCKED** on owner-provisioned CA-issued Authenticode credential/variables,
->   protected `release` environment, approved new tag and physical signed-installer
->   QA.
-> - **Microsoft Store (unsigned MSIX):** stable Microsoft MakeAppx/MakePri
->   packaging, strict manifest/identity/block-map validation, Store-channel build
->   with GitHub updater disabled, dedicated package workflow and a manual,
->   environment-gated submission workflow. The authoritative owner-provided
->   Partner Center identity is committed and fail-closed
->   (`GYTechDigitalServicesSolu.e-MunshiDesktop` / `CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9`,
->   Store Product ID `9N2LWF9TK7SW`). A production-identity unsigned MSIX candidate
->   is built and validated locally; actual Store submission remains **OWNER ACTION
->   REQUIRED** for Store API credentials, protected approval, Store listing/legal/
->   rating confirmation and Microsoft certification.
+> - **GitHub Releases history:** published releases begin at **v1.0.1**. The
+>   historical `v1.0.0` tag remains unchanged at `6164b2e…` and has **no GitHub
+>   Release**; v1.0.0 and older are not published releases.
+> - **Assets:** NSIS Setup EXE, Portable ZIP, x64 MSI, preserved verified Store
+>   MSIX, `SHA256SUMS.txt`, `release-manifest.json` and `RELEASE_NOTES.md`.
+> - **Signing:** direct NSIS/portable/MSI packages are currently **unsigned**
+>   because no trusted CA-issued Authenticode credential is configured; Windows may
+>   show Unknown publisher/SmartScreen. Checksums are not publisher signatures and
+>   do not replace Authenticode; do not bypass SmartScreen. The separate signed
+>   `release.yml` remains the Authenticode + Minisign updater gate.
+> - **Microsoft Store:** the unsigned Store-ingestion MSIX is a release asset for
+>   account-holder Partner Center upload/verification. **Microsoft Store
+>   certification and public listing are not claimed by this GitHub Release.**
+>   Store listing/rating/legal/pricing confirmation and certification remain owner
+>   actions. Store API secrets and protected `microsoft-store` environment are
+>   configured by the owner.
+> - **Verification:** v1.0.1 assets are from merged-main CI run `50711169238`
+>   artifact `windows-release-candidate` (ID `17401180042`, digest
+>   `sha256:e4908b83855113b9701773c0cab850c00dc3bf0778d521d9e1ce058fc7b525c3`)
+>   and passed independent revalidation (68 checks, 0 failures).
 >
-> No unsigned or self-signed installer is treated as an Authenticode-signed
-> direct-download release. Store packages are unsigned by the publisher because
-> Microsoft Store re-signs them after certification. See the
-> [dual-channel engineering report](reports/dual-channel/FINAL_ENGINEERING_REPORT.md),
-> [Microsoft Store guide](docs/MICROSOFT_STORE.md) and
-> [owner actions](reports/dual-channel/OWNER_ACTION_REQUIRED.md). The v1.0.0 tag is
+> See [docs/RELEASE_STATUS.md](docs/RELEASE_STATUS.md) for the current release
+> record and the [v1.0.1 release notes](docs/releases/v1.0.1.md). The v1.0.0 tag is
 > not moved, recreated or reused.
 
 ## Overview
@@ -141,13 +140,14 @@ Production direct downloads are published only as GitHub Release assets:
 
 **<https://github.com/admin-smkmil/emunshi/releases>**
 
-The `v1.0.0` tag has **no published GitHub Release**. The v1.0.1 multi-format
-Windows release candidate uses these exact assets (no v1.0.1 Release has been
-published by this preparation work):
+**Latest GitHub Release: [v1.0.1](https://github.com/admin-smkmil/emunshi/releases/tag/v1.0.1).**
+Published GitHub Releases begin at **v1.0.1**. The historical `v1.0.0` tag has
+**no GitHub Release**; v1.0.0 and older are not published releases. The v1.0.1
+Release contains these exact assets:
 
 | Asset | Purpose |
 | --- | --- |
-| `e-Munshi-Desktop-Setup-v1.0.1.exe` | NSIS x64 per-user installer; direct multi-format candidate |
+| `e-Munshi-Desktop-Setup-v1.0.1.exe` | NSIS x64 per-user installer; direct multi-format release |
 | `e-Munshi-Desktop-Portable-v1.0.1.zip` | Portable x64 folder with instructions; extract and run `e-Munshi-Desktop.exe` |
 | `e-Munshi-Desktop-x64-v1.0.1.msi` | Windows Installer x64 MSI; alternate installer to the EXE — install one, not both |
 | `e-Munshi-Desktop-Store-v1.0.1.msix` | Preserved verified unsigned Store MSIX from Actions run `50654856329`; manual Store upload/certification pending |
@@ -189,10 +189,12 @@ re-signs the package after certification, so a publisher CA certificate is not
 required for this channel. Store packages are built separately from the GitHub
 NSIS channel with the `store-channel` Cargo feature; that build disables the
 GitHub/NSIS in-app updater and uses Microsoft Store updates instead. The
-production-identity unsigned MSIX candidate is built and validated locally against
-the committed authoritative Partner Center identity; it is not yet submitted or
-published. Store API credentials, protected approval, listing/legal/rating
-confirmation and Microsoft certification remain owner actions. See
+authoritative Partner Center identity is committed and fail-closed
+(`GYTechDigitalServicesSolu.e-MunshiDesktop` / `CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9`,
+Store Product ID `9N2LWF9TK7SW`). The verified production-identity unsigned MSIX
+is published as a v1.0.1 Release asset for account-holder Partner Center upload and
+verification. Microsoft Store certification and public listing remain owner/
+certification actions and are not claimed here. See
 [docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md) and
 [`store-listing/README.md`](store-listing/README.md).
 
@@ -454,10 +456,13 @@ Two workflows serve separate release modes:
   release gate (Authenticode + Minisign, `release` environment and
   `RELEASE_AUTHORIZATION`).
 
-The stable history remains `v1.0.0`; the remediated candidate is `1.0.1` and is not
-tagged or released by this branch. An authorised owner must first merge this PR and
-then create a **new** SemVer tag on `main`; `v1.0.0` is never moved or recreated.
-`.github/workflows/release.yml` then:
+**Published release status:** GitHub Release **v1.0.1** was published on
+21 December 2026 at tag `v1.0.1`, targeting merged `main` commit `171671d…`.
+Its assets come from verified merged-main CI run `50711169238`; the downloaded
+artifact was independently revalidated before publication. Published Releases
+begin at v1.0.1; the historical `v1.0.0` tag has no Release and is never moved,
+recreated or deleted. The tag-triggered signed updater pipeline below remains the
+gate for a future trusted Authenticode + Minisign release:
 
 1. validates tag/version consistency and that the tag is on `main`;
 2. requires both updater secrets and validates CA-issued Authenticode credential

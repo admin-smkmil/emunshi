@@ -1,9 +1,10 @@
 # Installation, First Launch and Removal
 
 This guide is for end users and school IT staff installing **e-Munshi Desktop**
-on Windows x64 from an approved GitHub Release. The current stable tag is
-**v1.0.0**; the **v1.0.1** emergency remediation candidate is not yet published.
-Do not install unsigned local candidates or artifacts from a mirror.
+on Windows x64 from an official GitHub Release. The latest published GitHub
+Release is **v1.0.1**; published Releases begin at v1.0.1, and the historical
+v1.0.0 tag has **no GitHub Release**. Direct v1.0.1 packages are unsigned; read the
+signing disclosure below. Do not install artifacts from a mirror or chat message.
 
 ## 1. Before you begin
 
@@ -14,27 +15,28 @@ You need:
 - your existing e-Munshi account — the desktop installer does not create one;
 - permission to install software for your Windows account.
 
-Download only from the repository's
-[GitHub Releases page](https://github.com/admin-smkmil/emunshi/releases). Do not
-use a mirror or an installer attached to an issue or chat message.
+Download only from the repository's official
+[v1.0.1 GitHub Release](https://github.com/admin-smkmil/emunshi/releases/tag/v1.0.1)
+(all published releases: <https://github.com/admin-smkmil/emunshi/releases>).
+Do not use a mirror or an installer attached to an issue or chat message.
 
-No GitHub Release currently exists for v1.0.0 or v1.0.1. Once the repository owner
-approves and publishes the remediated candidate, download these files from that
-Release into the same folder (replace `<version>` with the Release version):
+Download these files from the same Release into the same folder:
 
-- `e-Munshi-Desktop-<version>-windows-x64-setup.exe`
+- `e-Munshi-Desktop-Setup-v1.0.1.exe`
 - `SHA256SUMS.txt`
 
-The portable ZIP is optional and is described in section 6.
+The optional portable ZIP (`e-Munshi-Desktop-Portable-v1.0.1.zip`) is described
+in section 6. The x64 MSI (`e-Munshi-Desktop-x64-v1.0.1.msi`) is an alternate
+installer: install the NSIS Setup EXE **or** the MSI, not both.
 
 ## 2. Verify the download
 
 Open PowerShell in the download folder and run:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\e-Munshi-Desktop-<version>-windows-x64-setup.exe
+Get-FileHash -Algorithm SHA256 .\e-Munshi-Desktop-Setup-v1.0.1.exe
 Get-Content .\SHA256SUMS.txt
-Get-AuthenticodeSignature .\e-Munshi-Desktop-<version>-windows-x64-setup.exe |
+Get-AuthenticodeSignature .\e-Munshi-Desktop-Setup-v1.0.1.exe |
   Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
 ```
 
@@ -43,22 +45,25 @@ not matter). Also compare the file name in the checksum file with what you
 downloaded. If the values differ, delete the file and download again from the
 official release.
 
-The remediated pipeline requires a **CA-issued Authenticode signature** on the
-installer and portable executable, using SHA-256 and a trusted RFC 3161 timestamp.
-`Status` must be `Valid`, the signer certificate must chain to a trusted CA and its
-subject must match the publisher named in the Release notes. **If `Status` is
-`NotSigned`, `HashMismatch`, `UnknownError`, `NotTrusted` or the publisher does not
-match, stop and do not run the file.** Minisign is the separate updater signature
-and is not a substitute for Authenticode.
+**Signing disclosure for v1.0.1:** the NSIS Setup EXE, portable ZIP executable and
+MSI are currently **NOT Authenticode signed** because no trusted CA-issued
+Authenticode credential is configured. `Get-AuthenticodeSignature` reports
+`NotSigned` for these files. Checksums establish file integrity only; they are not
+publisher signatures. Verify the SHA-256 against the official Release, and never
+bypass or disable SmartScreen or Windows security protections. If the checksum
+differs, or if you do not trust the source, delete the file and do not run it.
+Store MSIX packages are unsigned for Store ingestion and are re-signed by Microsoft
+after certification. A future signed direct release may use the separate
+Authenticode + Minisign pipeline.
 
 ## 3. Install
 
-1. After both hash and Authenticode verification pass, double-click the downloaded
-   installer.
+1. After the SHA-256 verification passes against the official Release, double-click
+   the downloaded installer.
 2. If Windows shows a warning you cannot resolve through the verified publisher
    information, stop. **Never bypass or disable SmartScreen or Windows
-   protections.** An unsigned or invalidly signed remediated candidate is a release
-   blocker, not something to run anyway.
+   protections.** The v1.0.1 direct installers are unsigned and may show an
+   Unknown publisher warning; do not bypass SmartScreen.
 3. Follow the installer. The default installation is **per-user** and does not
    require administrator approval.
 4. If WebView2 Runtime is missing, the installer launches Microsoft's embedded
@@ -120,12 +125,12 @@ When you finish:
 The portable package is intended for controlled offline distribution or
 administrator testing:
 
-1. Verify `e-Munshi-Desktop-<version>-windows-x64-portable.zip` against
-   `SHA256SUMS.txt`.
+1. Verify `e-Munshi-Desktop-Portable-v1.0.1.zip` against `SHA256SUMS.txt`.
 2. Extract the whole ZIP to a writable folder.
 3. Read `PORTABLE-README.txt` inside the folder.
-4. Verify `Get-AuthenticodeSignature .\e-Munshi-Desktop.exe` reports `Valid` for
-   the expected publisher before running it.
+4. The portable executable is currently unsigned (`NotSigned`); verify the ZIP
+   checksum and follow the signing/SmartScreen disclosure above. Never bypass
+   SmartScreen or Windows security protections.
 
 The portable copy does not create Start menu or uninstall entries. It is updated
 by replacing it with a verified newer release. Use the NSIS installer for normal
@@ -133,16 +138,16 @@ school deployments and automatic updates.
 
 ## 7. Updating
 
-**From the app:** if an update is available, the hub shows an update banner. Choose
-**Install update**. The signed package is verified, then Windows installs it and
-restarts the app. You can also use **Settings → Check for updates** or the menu
-**Help → Check for Updates…**.
+**v1.0.1 direct packages:** the multi-format unsigned release does not publish
+`latest.json` or a Minisign `.sig`; do not expect an in-app signed update for these
+assets. Replace the Portable ZIP manually with a newer verified release, or install
+a newer verified NSIS/MSI package after uninstalling the existing edition if
+switching package types. Microsoft Store editions are updated by Microsoft Store.
 
-**By installing over the existing app:** download the newer official installer,
-verify it, and run it. The per-user app configuration and WebView2 profile are
-preserved. **Upgrade validation from the v1.0.0 installed baseline to the signed
-v1.0.1 candidate is a mandatory pre-publication QA gate and has not yet been
-performed.** There was no public GitHub Release before 1.0.0.
+**By installing over the existing app:** download a newer official release,
+verify its SHA-256 and run the installer. The per-user app configuration and
+WebView2 profile are preserved. Upgrade validation from a public signed v1.0.0
+installed baseline has not been performed because v1.0.0 has no GitHub Release.
 
 If update checking fails, the installed app remains usable. Check your internet
 connection and whether a stable signed release is published; never install an
