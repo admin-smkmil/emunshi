@@ -129,7 +129,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Downloaded Store MSIX failed independent validation." }
 
       - name: Install Microsoft Store Developer CLI
-        uses: microsoft/microsoft-store-apppublisher@v1.1
+        uses: microsoft/microsoft-store-apppublisher@v1.4
 
       - name: Configure Partner Center authentication without printing credentials
         shell: pwsh
