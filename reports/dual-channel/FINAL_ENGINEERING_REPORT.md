@@ -182,10 +182,11 @@ web/database change was performed. Existing v1.0.0 history is untouched.
   `CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9`, `GYTech | Digital Services Solutions`,
   Store Product ID `9N2LWF9TK7SW`, PFN `..._r3g84y9ehfmmt`). Config, environment
   or manifest identity mismatches fail closed.
-- **Store product/credentials:** Store product identity is reserved; public Store
-  URL returned HTTP 410/ProductNotFound at last check. `MSSTORE_*` Entra ID
-  secrets and protected `microsoft-store` environment are absent; Store listing/
-  legal/rating/pricing fields and submission/certification remain owner actions.
+- **Store product/credentials:** Store product identity is reserved; verified
+  Store artifact run `50654856329` produced the production-identity MSIX. Store
+  API secrets (`MSSTORE_*`) and protected `microsoft-store` environment are now
+  configured by the owner; Store listing/legal/rating/pricing fields, manual
+  submission and Microsoft certification remain outstanding.
 - **Store workflows:** package workflow builds unsigned Store candidate only;
   submission workflow is manual-only, protected, typed-confirmation and artifact
   exact-commit revalidated. Tag push never submits.

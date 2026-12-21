@@ -99,6 +99,9 @@ jobs:
     name: Windows release build verification
     needs: [frontend, rust]
     runs-on: windows-latest
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -112,27 +115,55 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - name: Build unsigned CI verification installer
+      - name: Build unsigned direct-release NSIS and MSI packages
         shell: pwsh
-        run: npx tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
+        run: npm run build:windows:direct
       - name: Verify installer exists
         shell: pwsh
         run: |
           $installers = @(Get-ChildItem -Path "src-tauri/target/release/bundle/nsis" -Filter "*setup.exe")
           if ($installers.Count -eq 0) { throw "Tauri did not produce an NSIS installer." }
           $installers | ForEach-Object { Write-Host "$($_.Name) $($_.Length) bytes" }
+      - name: Download preserved verified Store MSIX artifact
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $cfg = Get-Content packaging/windows-release/release-config.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $runId = [string]$cfg.storeArtifact.workflowRunId
+          $runJson = & gh run view $runId --repo $env:GITHUB_REPOSITORY --json workflowName,conclusion,headSha
+          if ($LASTEXITCODE -ne 0) { throw "Could not inspect preserved Store artifact run $runId." }
+          $run = $runJson | ConvertFrom-Json
+          if ($run.workflowName -ne $cfg.storeArtifact.workflowName -or $run.conclusion -ne "success" -or $run.headSha -ne $cfg.storeArtifact.headSha) {
+            throw "Preserved Store artifact provenance does not match the pinned run ($runId)."
+          }
+          New-Item -ItemType Directory -Path store-artifact -Force | Out-Null
+          & gh run download $runId --repo $env:GITHUB_REPOSITORY --name $cfg.storeArtifact.artifactName --dir store-artifact
+          if ($LASTEXITCODE -ne 0) { throw "Could not download preserved Store artifact from run $runId." }
+      - name: Stage four-format Windows release candidate and validate assets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $cfg = Get-Content packaging/windows-release/release-config.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $storePath = Join-Path "store-artifact" $cfg.storeArtifact.packageFileName
+          & ./scripts/windows-release/stage-release.ps1 -TargetDir "src-tauri/target" -OutputDir "release" -StoreMsixPath $storePath
+          if ($LASTEXITCODE -ne 0) { throw "Release staging failed." }
+          & ./scripts/windows-release/verify-release.ps1 -ReleaseDir "release" -ReportPath "artifacts/windows-release/validation.json"
+          if ($LASTEXITCODE -ne 0) { throw "Windows release validation failed." }
       - name: Build Store-channel verification binary
         shell: pwsh
         run: npx tauri build --no-bundle --features store-channel
-      - name: Validate MSIX packaging with synthetic fixture identity (not a Store artifact)
+      - name: Validate MSIX packaging with authoritative Store identity
         shell: pwsh
         env:
           EMUNSHI_TEST_BINARY_PATH: src-tauri/target/release/emunshi-desktop.exe
         run: npm run test:store
-      - name: Upload unsigned verification installer
+      - name: Upload validated four-format Windows release candidate
         uses: actions/upload-artifact@v4
         with:
-          name: ci-windows-x64-installer
-          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          name: windows-release-candidate
+          path: |
+            release/*
+            artifacts/windows-release/validation.json
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14

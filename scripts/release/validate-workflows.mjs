@@ -28,6 +28,7 @@ const release = load(".github/workflows/release.yml");
 const ci = load(".github/workflows/ci.yml");
 const storePackage = load(".github/workflows/store-package.yml");
 const storeSubmission = load(".github/workflows/store-submission.yml");
+const windowsRelease = load(".github/workflows/windows-release.yml");
 const releaseText = release.text;
 const workflow = release.workflow;
 const jobs = workflow?.jobs ?? {};
@@ -45,10 +46,10 @@ check(Array.isArray(jobs.publish?.needs) && jobs.publish.needs.includes("validat
 check(jobs.publish?.environment?.name === "release", "publish must use the protected release environment");
 check(workflow?.concurrency?.["cancel-in-progress"] === false, "release concurrency must not cancel an in-flight release");
 
-for (const [name, value] of [["release", release.workflow], ["ci", ci.workflow], ["store-package", storePackage.workflow], ["store-submission", storeSubmission.workflow]]) {
+for (const [name, value] of [["release", release.workflow], ["ci", ci.workflow], ["store-package", storePackage.workflow], ["store-submission", storeSubmission.workflow], ["windows-release", windowsRelease.workflow]]) {
   check(value && typeof value === "object" && value.jobs && Object.keys(value.jobs).length > 0, `${name} workflow must define jobs`);
 }
-for (const [relative, item] of [["release", release], ["ci", ci], ["store-package", storePackage], ["store-submission", storeSubmission]]) {
+for (const [relative, item] of [["release", release], ["ci", ci], ["store-package", storePackage], ["store-submission", storeSubmission], ["windows-release", windowsRelease]]) {
   check(!/continue-on-error/i.test(item.text), `${relative} workflow must not use continue-on-error`);
   check(!/\|\|\s*true\b/i.test(item.text), `${relative} workflow must not use || true bypasses`);
   for (const forbidden of ["--no-sign", "--no-verify", "--ignore-version-mismatches", "showSecrets", "print secret"]) {
@@ -268,9 +269,78 @@ for (const secretName of ["MSSTORE_TENANT_ID", "MSSTORE_SELLER_ID", "MSSTORE_CLI
     `Store submission must never echo ${secretName}`);
 }
 
+// Multi-format Windows release: builds EXE/MSI/ZIP plus the preserved Store MSIX,
+// is manually dispatched only, and publishes only with explicit flag + protected
+// environment + existing matching tag. It never rebuilds Store or runs msstore.
+const windowsWorkflow = windowsRelease.workflow;
+const windowsJobs = windowsWorkflow?.jobs ?? {};
+check(Object.keys(windowsJobs).join(",") === "build,publish", "Windows release workflow must contain build and publish jobs in order");
+check(Object.keys(windowsWorkflow?.on ?? {}).join(",") === "workflow_dispatch",
+  "Windows release workflow must be workflow_dispatch only (no tag/push trigger, avoiding conflict with signed release.yml)");
+const windowsInputs = windowsWorkflow?.on?.workflow_dispatch?.inputs ?? {};
+check(Object.prototype.hasOwnProperty.call(windowsInputs, "release_tag") && Object.prototype.hasOwnProperty.call(windowsInputs, "publish_release"),
+  "Windows release workflow must declare release_tag and publish_release inputs");
+check(windowsInputs.publish_release?.default === false, "Windows release workflow publish_release must default to false");
+check(JSON.stringify(windowsWorkflow?.permissions) === JSON.stringify({ contents: "read", actions: "read" }),
+  "Windows release top-level permissions must be contents/actions read only");
+check(JSON.stringify(windowsJobs.build?.permissions) === JSON.stringify({ contents: "read", actions: "read" }),
+  "Windows release build job must be read-only (contents/actions read)");
+check(JSON.stringify(windowsJobs.publish?.permissions) === JSON.stringify({ contents: "write", actions: "read" }),
+  "Windows release publish job must have contents write and actions read only");
+check(windowsJobs.publish?.needs === "build", "Windows release publish must depend on build");
+check(windowsJobs.publish?.environment?.name === "release", "Windows release publish must use protected release environment");
+check(typeof windowsJobs.publish?.if === "string" && windowsJobs.publish.if.includes("inputs.publish_release == true"),
+  "Windows release publish must require explicit publish_release == true");
+const windowsBuildSteps = windowsJobs.build?.steps ?? [];
+assertOrder(windowsBuildSteps, [
+  "npm ci",
+  "npm run validate",
+  "cargo test --manifest-path src-tauri/Cargo.toml",
+  "gh run view",
+  "gh run download",
+  "npm run build:windows:direct",
+  "stage-release.ps1",
+  "verify-release.ps1",
+  "actions/upload-artifact@v4",
+], ["Windows release dependency install", "Windows release repository validation", "Windows release Rust tests", "preserved Store run verification", "preserved Store artifact download", "NSIS+MSI direct build", "multi-format staging", "independent release validation", "validated release artifact upload"]);
+const windowsPublishSteps = windowsJobs.publish?.steps ?? [];
+assertOrder(windowsPublishSteps, [
+  "actions/checkout@v4",
+  "actions/download-artifact@v4",
+  "verify-release.ps1",
+  "gh release view",
+  "gh release create",
+], ["Windows publish checkout", "Windows publish artifact download", "Windows publish pre-publication revalidation", "Windows publish overwrite guard", "Windows publish asset upload"]);
+const windowsJson = JSON.stringify(windowsWorkflow);
+for (const required of [
+  "inputs.release_tag",
+  "inputs.publish_release",
+  "packaging/windows-release/release-config.json",
+  "gh run view",
+  "gh run download",
+  "npm run build:windows:direct",
+  "scripts/windows-release/stage-release.ps1",
+  "scripts/windows-release/verify-release.ps1",
+  "release/release-manifest.json",
+  "release/RELEASE_NOTES.md",
+  "gh release create",
+  "--verify-tag",
+  "--notes-file",
+]) {
+  check(windowsJson.includes(required), `Windows release workflow is missing required configuration: ${required}`);
+}
+for (const forbidden of ["msstore publish", "msstore submission", "store-package.yml", "git tag", "git push", "--force"]) {
+  check(!windowsJson.includes(forbidden), `Windows release workflow must not contain ${forbidden}`);
+}
+check(!JSON.stringify(windowsJobs.build).includes("contents\":\"write"), "Windows release build job must not have contents write");
+check(!JSON.stringify(windowsJobs.build).includes("gh release create"), "Windows release build job must not publish a release");
+check(windowsRelease.text.includes('verify-release.ps1 -ReleaseDir "release" -SkipLaunchTest') && windowsJson.includes("buildCommit"),
+  "Windows publish job must revalidate downloaded assets and verify artifact build commit");
+check(!windowsRelease.text.includes("secrets."), "Unsigned multi-format Windows workflow must not require secrets");
+
 if (failures.length > 0) {
   console.error("Workflow validation failed:");
   for (const failure of failures) console.error(`  - ${failure}`);
   process.exit(1);
 }
-console.log("Workflow validation passed: 4 YAML files parsed; GitHub Release gates, CI, Store MSIX packaging and manual Store submission contracts verified.");
+console.log("Workflow validation passed: 5 YAML files parsed; GitHub Release gates, CI, Store MSIX packaging, manual Store submission and multi-format Windows release contracts verified.");

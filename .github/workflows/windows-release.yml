@@ -1,0 +1,251 @@
+name: Windows Release (EXE, MSI, Portable ZIP, Store MSIX)
+
+# Manual multi-format release preparation and controlled publication only.
+# It never runs on a tag push, so the separate signed release.yml remains the
+# tag-triggered updater release gate. Publication requires publish_release=true,
+# an existing authorised release_tag and the protected release environment.
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing authorised release tag (e.g. v1.0.1); leave empty to build the current commit as an unsigned candidate"
+        required: false
+        type: string
+      publish_release:
+        description: "Publish a GitHub Release after all checks pass (requires release_tag and protected release environment approval)"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: windows-release-${{ inputs.release_tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "24"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build and validate Windows EXE, MSI, portable ZIP and preserved Store MSIX
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 120
+    steps:
+      - name: Resolve build target ref
+        id: target
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = if ($env:RELEASE_TAG) { $env:RELEASE_TAG.Trim() } else { "" }
+          if ($tag) {
+            if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$') {
+              throw "Invalid release_tag '$tag'. Expected an existing v-prefixed release tag such as v1.0.1."
+            }
+            "checkout_ref=$tag" >> $env:GITHUB_OUTPUT
+          } else {
+            "checkout_ref=$env:GITHUB_SHA" >> $env:GITHUB_OUTPUT
+          }
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.target.outputs.checkout_ref }}
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Verify version and optional tag alignment
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = if ($env:RELEASE_TAG) { $env:RELEASE_TAG.Trim() } else { "" }
+          if ($tag) {
+            $expected = "v" + (Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json).version
+            if ($tag -ne $expected) { throw "release_tag '$tag' does not match application version $expected." }
+            $env:GITHUB_REF_TYPE = "tag"
+            $env:GITHUB_REF_NAME = $tag
+          } else {
+            Remove-Item Env:GITHUB_REF_TYPE -ErrorAction SilentlyContinue
+            Remove-Item Env:GITHUB_REF_NAME -ErrorAction SilentlyContinue
+          }
+          node scripts/verify-version.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Version verification failed." }
+
+      - run: npm ci
+      - name: Run repository validation gates and legal/packaging tests
+        shell: pwsh
+        run: npm run validate
+      - name: Run Rust tests
+        shell: pwsh
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Verify preserved Store artifact run provenance
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $cfg = Get-Content packaging/windows-release/release-config.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $runId = [string]$cfg.storeArtifact.workflowRunId
+          $runJson = & gh run view $runId --repo $env:GITHUB_REPOSITORY --json workflowName,conclusion,headSha
+          if ($LASTEXITCODE -ne 0) { throw "Could not inspect preserved Store artifact run $runId." }
+          $run = $runJson | ConvertFrom-Json
+          if ($run.workflowName -ne $cfg.storeArtifact.workflowName -or $run.conclusion -ne "success" -or $run.headSha -ne $cfg.storeArtifact.headSha) {
+            throw "Preserved Store artifact provenance does not match the pinned run ($runId)."
+          }
+          Write-Host "Preserved Store artifact provenance verified for run $runId at $($run.headSha)."
+
+      - name: Download preserved verified Microsoft Store MSIX artifact
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $cfg = Get-Content packaging/windows-release/release-config.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $runId = [string]$cfg.storeArtifact.workflowRunId
+          New-Item -ItemType Directory -Path store-artifact -Force | Out-Null
+          & gh run download $runId --repo $env:GITHUB_REPOSITORY --name $cfg.storeArtifact.artifactName --dir store-artifact
+          if ($LASTEXITCODE -ne 0) { throw "Could not download preserved Store artifact from run $runId." }
+          $msix = Join-Path "store-artifact" $cfg.storeArtifact.packageFileName
+          if (-not (Test-Path -LiteralPath $msix -PathType Leaf)) { throw "Preserved Store MSIX is missing after artifact download." }
+          $sha = (Get-FileHash -LiteralPath $msix -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($sha -ne $cfg.storeArtifact.packageSha256 -or (Get-Item -LiteralPath $msix).Length -ne [int64]$cfg.storeArtifact.packageSizeBytes) {
+            throw "Preserved Store MSIX does not match pinned SHA-256/size. Refusing to replace/rebuild it."
+          }
+          Write-Host "Preserved verified Store MSIX matched pinned provenance: $sha"
+
+      - name: Build unsigned non-Store NSIS and MSI packages
+        shell: pwsh
+        run: npm run build:windows:direct
+
+      - name: Stage release assets, portable ZIP, manifest and checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $cfg = Get-Content packaging/windows-release/release-config.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $storePath = Join-Path "store-artifact" $cfg.storeArtifact.packageFileName
+          & ./scripts/windows-release/stage-release.ps1 -TargetDir "src-tauri/target" -OutputDir "release" -StoreMsixPath $storePath
+          if ($LASTEXITCODE -ne 0) { throw "Release staging failed." }
+
+      - name: Independently validate all release assets and portable launch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          & ./scripts/windows-release/verify-release.ps1 -ReleaseDir "release" -ReportPath "artifacts/windows-release/validation.json"
+          if ($LASTEXITCODE -ne 0) { throw "Windows release validation failed." }
+
+      - name: Upload validated release candidate assets and evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-assets
+          path: |
+            release/*
+            artifacts/windows-release/validation.json
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish authorised GitHub Release
+    needs: build
+    if: ${{ inputs.publish_release == true }}
+    runs-on: windows-latest
+    environment:
+      name: release
+      url: https://github.com/admin-smkmil/emunshi/releases/tag/${{ inputs.release_tag }}
+    permissions:
+      contents: write
+      actions: read
+    timeout-minutes: 30
+    steps:
+      - name: Require an existing matching release tag
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = if ($env:RELEASE_TAG) { $env:RELEASE_TAG.Trim() } else { "" }
+          if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw "publish_release=true requires an existing release_tag such as v1.0.1." }
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Verify release tag/version and artifact build commit
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = $env:RELEASE_TAG.Trim()
+          $expected = "v" + (Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json).version
+          if ($tag -ne $expected) { throw "release_tag '$tag' does not match application version $expected." }
+          $env:GITHUB_REF_TYPE = "tag"
+          $env:GITHUB_REF_NAME = $tag
+          node scripts/verify-version.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Release tag/version verification failed." }
+
+      - name: Download validated release candidate artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-release-assets
+          path: release-download
+
+      - name: Re-verify downloaded release assets before publication
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Path release -Force | Out-Null
+          Copy-Item -Path "release-download/release/*" -Destination "release" -Recurse -Force
+          $manifest = Get-Content release/release-manifest.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $head = (& git rev-parse HEAD).Trim()
+          if ($manifest.buildCommit -ne $head) { throw "Release artifact buildCommit '$($manifest.buildCommit)' does not match checked out tag commit '$head'." }
+          & ./scripts/windows-release/verify-release.ps1 -ReleaseDir "release" -SkipLaunchTest
+          if ($LASTEXITCODE -ne 0) { throw "Downloaded release assets failed pre-publication validation." }
+          Write-Host "Downloaded release assets passed pre-publication validation."
+
+      - name: Check the release tag does not already have published assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = $env:RELEASE_TAG.Trim()
+          & gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; refusing to overwrite published assets." }
+
+      - name: Publish verified assets only when explicitly authorised
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = $env:RELEASE_TAG.Trim()
+          $manifest = Get-Content release/release-manifest.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          & gh release create $tag release/* --repo $env:GITHUB_REPOSITORY --title $manifest.releaseTitle --notes-file release/RELEASE_NOTES.md --verify-tag --latest
+          if ($LASTEXITCODE -ne 0) { throw "GitHub Release publication failed." }
+          Write-Host "Published verified GitHub Release $tag with release-manifest.json, SHA256SUMS.txt and release notes."

@@ -86,6 +86,26 @@ Detailed instructions: [MICROSOFT_STORE.md](MICROSOFT_STORE.md),
 [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) and
 [reports/dual-channel/OWNER_ACTION_REQUIRED.md](../reports/dual-channel/OWNER_ACTION_REQUIRED.md).
 
+### 2.5 Multi-format unsigned Windows release (EXE + MSI + portable ZIP + preserved Store MSIX)
+
+`.github/workflows/windows-release.yml` is manual `workflow_dispatch` only. With
+`publish_release=false` (default) it builds and validates:
+`e-Munshi-Desktop-Setup-v1.0.1.exe`, `e-Munshi-Desktop-Portable-v1.0.1.zip`,
+`e-Munshi-Desktop-x64-v1.0.1.msi`, `e-Munshi-Desktop-Store-v1.0.1.msix`,
+`SHA256SUMS.txt`, `release-manifest.json` and `RELEASE_NOTES.md`. It downloads the
+pinned verified Store artifact from run `50654856329` rather than rebuilding it.
+These direct packages are **unsigned** and the workflow does not publish
+`latest.json`/Minisign `.sig`; the separate tag-triggered signed `release.yml`
+remains the Authenticode + Minisign updater gate.
+
+With `publish_release=true`, an existing matching `release_tag` and approval of
+the protected `release` environment, the publish job downloads the validated
+artifact, re-verifies it and uploads only verified assets with
+`gh release create --verify-tag --latest`. It refuses to overwrite an existing
+release. No GitHub Release is published by preparation/testing. See
+[WINDOWS_RELEASE.md](WINDOWS_RELEASE.md) for exact asset names, validation,
+signing disclosure and release governance.
+
 ## 3. Certificate and secret handling rules
 
 - Only a legitimate CA-issued Code Signing certificate may sign Windows

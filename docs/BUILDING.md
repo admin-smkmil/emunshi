@@ -23,6 +23,11 @@ npm run build:store                 # npx tauri build --no-bundle --features sto
 npm run store:validate-identity     # checks committed authoritative Partner Center identity
 npm run store:build                 # unsigned store-msix/... .msix for Store ingestion
 npm run test:store                  # authoritative-identity MSIX build/validate tests in temp dirs
+
+# Multi-format unsigned direct release (NSIS + MSI + portable ZIP + preserved Store MSIX)
+npm run build:windows:direct        # npx tauri build --bundles nsis,msi --config packaging/windows-release/tauri.direct-release.json
+npm run release:windows:stage       # exact asset names, portable ZIP, manifest, SHA256SUMS
+npm run release:windows:verify      # independent NSIS/MSI/ZIP/MSIX checks and portable launch smoke
 ```
 
 Store packaging requires Windows SDK `makeappx.exe`/`makepri.exe` and uses the
@@ -30,6 +35,10 @@ committed authoritative Partner Center identity in `packaging/msix/store-identit
 see [MICROSOFT_STORE.md](MICROSOFT_STORE.md). The Store MSIX is unsigned by the
 publisher because Microsoft Store re-signs it after certification; this is
 separate from GitHub direct-installer Authenticode.
+
+See [WINDOWS_RELEASE.md](WINDOWS_RELEASE.md) for the multi-format Windows release
+workflow, exact asset names, Store artifact provenance and unsigned/signed
+separation.
 
 This guide covers a developer or release manager building **e-Munshi Desktop
 1.0.0** on Windows x64. For day-to-day development see [DEVELOPMENT.md](DEVELOPMENT.md).

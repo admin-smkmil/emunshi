@@ -44,6 +44,24 @@ No unreleased changes are recorded yet.
   prepared Microsoft Store listing materials, including 1366×768 screenshots,
   300×300 icon, descriptions, feature list, category recommendation, privacy and
   age-rating preparation notes.
+- Multi-format Windows direct-release preparation: NSIS Setup EXE, portable ZIP
+  and Windows Installer MSI alongside the preserved verified Store MSIX, with
+  exact asset names `e-Munshi-Desktop-Setup-v1.0.1.exe`,
+  `e-Munshi-Desktop-Portable-v1.0.1.zip`, `e-Munshi-Desktop-x64-v1.0.1.msi`,
+  `e-Munshi-Desktop-Store-v1.0.1.msix` and `SHA256SUMS.txt`.
+- Tauri WiX MSI configuration with explicit stable Upgrade Code, MSI product
+  version `1.0.1.0`, portable ZIP builder/instructions, release manifest with
+  Store artifact provenance, and independent NSIS/portable/MSI/MSIX validation.
+- SMK Munshi Ibrahim installer branding: SMKMIL crest icon on the NSIS Setup EXE and
+  uninstaller, branded NSIS header/sidebar bitmaps and WiX MSI banner/dialog
+  artwork generated from the official crest; validation extracts the actual NSIS
+  installer icon and fails if it regresses to the default NSIS icon.
+- DPI-native SMKMIL NSIS sidebar artwork (205×392 pixels for the default 164×314
+  logical sidebar) so the crest stays crisp at 125% Windows display scaling while
+  keeping the default NSIS installer pages and flow intact.
+- Manual-only `Windows Release (EXE, MSI, Portable ZIP, Store MSIX)` workflow with
+  pinned Store artifact provenance, protected `release` environment publication
+  gate and no tag-triggered duplicate release race.
 
 ### Changed
 
@@ -58,6 +76,9 @@ No unreleased changes are recorded yet.
 - Store-channel and GitHub-channel growth/update paths are separated: direct
   NSIS installs use signed GitHub Releases; MSIX Store installs are serviced by
   Microsoft Store and never invoke the NSIS self-updater.
+- Multi-format direct release candidates are built unsigned with the non-Store
+  configuration; the separate `release.yml` remains the CA-issued Authenticode +
+  Minisign updater gate.
 
 ### Security
 
@@ -76,12 +97,15 @@ No unreleased changes are recorded yet.
   the repository owner supplies it and approves the release environment.
 - Physical installation, upgrade and uninstallation validation of a trusted signed
   installer has not been performed.
-- The Microsoft Store API credentials (`MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`,
-  `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`) and protected `microsoft-store`
-  environment are not configured; no Store submission or Store-certified package
-  has been produced. The unsigned production-identity MSIX candidate has not been
-  installed/launched from a Store-signed package, WACK could not run without
-  elevation, and the Store listing/age rating/legal fields remain owner actions.
+- No Store-certified package or Store submission/public listing has been produced.
+  The Store API credentials/protected `microsoft-store` environment are configured
+  by the owner, but Store certification, Store-signed package install/launch QA,
+  WACK elevation and age-rating/legal/pricing fields remain outstanding.
+- The multi-format unsigned direct release candidate is not Authenticode-signed;
+  signed direct distribution remains blocked until a trusted certificate and
+  signed `release.yml` approval path are used. System-level NSIS/MSI installation
+  and uninstallation tests were not executed in the unsigned preparation
+  environment, and the `release` GitHub environment is still owner-configured.
 
 ## [1.0.0] - 2026-12-20
 

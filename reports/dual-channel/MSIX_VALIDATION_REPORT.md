@@ -21,7 +21,7 @@ Store submission/certification **NOT PERFORMED — OWNER ACTION REQUIRED**; WACK
 | Manifest package validation | MakeAppx unpack + independent manifest/identity/capability/icon/executable/block-map validator passed | **PASS** |
 | Windows App Certification Kit | `appcert.exe` failed to start: `The requested operation requires elevation`; no elevation bypass used | **NOT EXECUTED** |
 | Store-signed clean install / launch / upgrade / uninstall | No Store-certified package/flight; package is unsigned for Store ingestion; not installed | **NOT EXECUTED** |
-| Microsoft Store submission | No `MSSTORE_*` secrets, no `microsoft-store` environment, no owner submission approval; not submitted | **NOT PERFORMED / OWNER ACTION REQUIRED** |
+| Microsoft Store submission | Store API secrets and protected `microsoft-store` environment are configured; no owner submission/certification approval executed yet; not submitted | **NOT PERFORMED / OWNER ACTION REQUIRED** |
 | Public Store listing | Store URL returned HTTP 410 / ProductNotFound at last check; listing materials prepared but not published | **NOT PUBLICLY LISTED** |
 
 The candidate package is a real identity package, not a test fixture. Nothing was

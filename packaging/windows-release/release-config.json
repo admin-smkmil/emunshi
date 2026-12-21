@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.1",
+  "releaseTitle": "e-Munshi Desktop v1.0.1",
+  "architecture": "x64",
+  "assets": {
+    "nsis": "e-Munshi-Desktop-Setup-v1.0.1.exe",
+    "portable": "e-Munshi-Desktop-Portable-v1.0.1.zip",
+    "msi": "e-Munshi-Desktop-x64-v1.0.1.msi",
+    "storeMsix": "e-Munshi-Desktop-Store-v1.0.1.msix",
+    "checksums": "SHA256SUMS.txt",
+    "manifest": "release-manifest.json",
+    "releaseNotes": "RELEASE_NOTES.md"
+  },
+  "storeArtifact": {
+    "provenancePreserved": true,
+    "workflowRunId": 50654856329,
+    "workflowName": "Microsoft Store MSIX Package",
+    "headSha": "e692a9c24451d6f7a40019c0afa7ed43e7f2a845",
+    "artifactName": "store-msix",
+    "artifactId": 17377554360,
+    "artifactZipSha256": "c49c435b4f4227b5b395e65f457acd53bb00ceda5c6cea965a02cdb9f97c684a",
+    "packageFileName": "e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix",
+    "packageSha256": "e571340ff9781f472b50cad26858d00e23552f623cadf8a4a738b9eda0a57a1b",
+    "packageSizeBytes": 2880921,
+    "msixVersion": "1.0.1.0",
+    "packageIdentityName": "GYTechDigitalServicesSolu.e-MunshiDesktop",
+    "identityPublisher": "CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9",
+    "storeProductId": "9N2LWF9TK7SW"
+  },
+  "signing": {
+    "directPackages": "unsigned",
+    "authenticodeExpected": false,
+    "note": "The multi-format unsigned release workflow builds direct packages without publisher Authenticode credentials. The separate signed release.yml remains the gate for trusted Authenticode + Minisign release assets."
+  }
+}

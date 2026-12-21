@@ -83,6 +83,8 @@ test("version gate rejects manifest drift and tag/version mismatch", { skip: !wi
     fs.mkdirSync(path.join(dir, "src"), { recursive: true });
     fs.mkdirSync(path.join(dir, "docs"), { recursive: true });
     fs.mkdirSync(path.join(dir, "packaging", "msix"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "packaging", "windows-release"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "docs", "releases"), { recursive: true });
     fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "emunshi-desktop", version }));
     fs.writeFileSync(path.join(dir, "package-lock.json"), JSON.stringify({
       name: "emunshi-desktop", version, lockfileVersion: 3, packages: { "": { name: "emunshi-desktop", version } },
@@ -95,6 +97,19 @@ test("version gate rejects manifest drift and tag/version mismatch", { skip: !wi
     fs.writeFileSync(path.join(dir, "docs", "RELEASE_NOTES_TEMPLATE.md"), "# {{TAG}}\nVersion {{VERSION}}\n{{INSTALLER}} {{ZIP}}\n{{CHECKSUM_TABLE}}\n");
     fs.writeFileSync(path.join(dir, "packaging", "msix", "Package.appxmanifest.template.xml"),
       "<Package>{{PACKAGE_IDENTITY_NAME}} {{IDENTITY_PUBLISHER}} {{MSIX_VERSION}} {{DISPLAY_NAME}} {{PUBLISHER_DISPLAY_NAME}}</Package>\n");
+    fs.writeFileSync(path.join(dir, "packaging", "windows-release", "release-config.json"), JSON.stringify({
+      version,
+      assets: {
+        nsis: `e-Munshi-Desktop-Setup-v${version}.exe`,
+        portable: `e-Munshi-Desktop-Portable-v${version}.zip`,
+        msi: `e-Munshi-Desktop-x64-v${version}.msi`,
+        storeMsix: `e-Munshi-Desktop-Store-v${version}.msix`,
+        checksums: "SHA256SUMS.txt",
+        manifest: "release-manifest.json",
+        releaseNotes: "RELEASE_NOTES.md",
+      },
+    }));
+    fs.writeFileSync(path.join(dir, "docs", "releases", `v${version}.md`), `# e-Munshi Desktop v${version}\n`);
   };
   try {
     writeFixture("9.8.7");

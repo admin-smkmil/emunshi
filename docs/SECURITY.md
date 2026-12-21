@@ -214,6 +214,16 @@ Two independent signing systems are mandatory for the 1.0.1 remediation candidat
   Tag pushes never submit to Store; first publication is an owner action in
   Partner Center. The workflow has no GitHub write permission and never touches a
   GitHub Release.
+- **Multi-format unsigned Windows release:** `.github/workflows/windows-release.yml`
+  is manual-only and builds NSIS EXE, WiX MSI and portable ZIP without enabling
+  Store-channel behavior. Those direct packages are unsigned and may trigger
+  SmartScreen; checksums are integrity data, not signatures. It downloads the
+  pinned verified Store artifact from run `50654856329` and refuses a different
+  SHA-256/size instead of rebuilding it. Publication is a separate job requiring
+  `publish_release=true`, an existing matching `release_tag` and protected
+  `release` environment approval; it re-verifies downloaded assets and refuses to
+  overwrite an existing GitHub Release. The separate tag-triggered signed
+  `release.yml` remains the Authenticode + Minisign updater gate.
 
 ## 9. Secrets, dependencies and supply chain
 

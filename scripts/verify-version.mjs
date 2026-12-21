@@ -29,6 +29,7 @@ const changelog = read("CHANGELOG.md");
 const appSource = read("src/App.tsx");
 const releaseNotesTemplate = read("docs/RELEASE_NOTES_TEMPLATE.md");
 const storeManifestTemplate = read("packaging/msix/Package.appxmanifest.template.xml");
+const windowsReleaseConfig = JSON.parse(read("packaging/windows-release/release-config.json"));
 
 const packageSection = cargoToml.match(/\[package\]([\s\S]*?)(?:\r?\n\[|$)/);
 const cargoVersion = packageSection?.[1].match(/^\s*version\s*=\s*"([^"]+)"/m)?.[1];
@@ -61,6 +62,18 @@ if (versions.length !== 1) {
 const version = packageJson.version;
 if (!semver.test(version)) {
   fail(`"${version}" is not Semantic Versioning (MAJOR.MINOR.PATCH).`);
+}
+if (windowsReleaseConfig.version !== version) {
+  fail(`packaging/windows-release/release-config.json version "${windowsReleaseConfig.version}" does not match "${version}".`);
+}
+for (const kind of ["nsis", "portable", "msi", "storeMsix"]) {
+  const filename = windowsReleaseConfig.assets?.[kind];
+  if (typeof filename !== "string" || !filename.includes(version) || filename.includes("{{")) {
+    fail(`packaging/windows-release/release-config.json asset '${kind}' does not name version ${version}: ${filename}`);
+  }
+}
+if (!fs.existsSync(path.join(root, "docs", "releases", `v${version}.md`))) {
+  fail(`Release notes docs/releases/v${version}.md are missing.`);
 }
 for (const placeholder of ["{{VERSION}}", "{{TAG}}", "{{INSTALLER}}", "{{ZIP}}", "{{CHECKSUM_TABLE}}"]) {
   if (!releaseNotesTemplate.includes(placeholder)) {

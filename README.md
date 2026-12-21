@@ -141,33 +141,50 @@ Production direct downloads are published only as GitHub Release assets:
 
 **<https://github.com/admin-smkmil/emunshi/releases>**
 
-The `v1.0.0` tag has **no published GitHub Release**. When the remediation
-candidate is approved and a new tag (for example `v1.0.1`) is created by the
-repository owner, the expected assets are:
+The `v1.0.0` tag has **no published GitHub Release**. The v1.0.1 multi-format
+Windows release candidate uses these exact assets (no v1.0.1 Release has been
+published by this preparation work):
 
 | Asset | Purpose |
 | --- | --- |
-| `e-Munshi-Desktop-<version>-windows-x64-setup.exe` | Authenticode-signed per-user NSIS installer with WebView2 bootstrapper; recommended for school deployments |
-| `e-Munshi-Desktop-<version>-windows-x64-portable.zip` | Authenticode-signed executable plus notices for controlled offline use; no installer |
-| `e-Munshi-Desktop-<version>-windows-x64-setup.exe.sig` | Minisign updater signature over the final Authenticode-signed installer |
-| `latest.json` | Updater manifest served from the latest stable GitHub Release |
-| `SHA256SUMS.txt` | SHA-256 checksums for all attached files |
-| `RELEASE_NOTES.md` | Release-specific notes, limitations, instructions and checksums |
+| `e-Munshi-Desktop-Setup-v1.0.1.exe` | NSIS x64 per-user installer; direct multi-format candidate |
+| `e-Munshi-Desktop-Portable-v1.0.1.zip` | Portable x64 folder with instructions; extract and run `e-Munshi-Desktop.exe` |
+| `e-Munshi-Desktop-x64-v1.0.1.msi` | Windows Installer x64 MSI; alternate installer to the EXE — install one, not both |
+| `e-Munshi-Desktop-Store-v1.0.1.msix` | Preserved verified unsigned Store MSIX from Actions run `50654856329`; manual Store upload/certification pending |
+| `SHA256SUMS.txt` | SHA-256 checksums for all release assets and metadata |
+| `release-manifest.json` | Version, sizes, hashes, signing state and Store provenance |
+| `RELEASE_NOTES.md` | Release-specific notes, installation/signing disclosure and limitations |
 
 Always compare the downloaded installer or portable ZIP with `SHA256SUMS.txt`
 before running it.
 
+The NSIS Setup EXE and uninstaller use the SMKMIL school-crest icon, and the NSIS
+and MSI installer pages use SMKMIL-branded header/sidebar/dialog artwork. The
+NSIS welcome/finish sidebar is DPI-native (205×392 pixels for the default
+164×314 logical control) so the school crest stays clear at 125% display scaling;
+the default NSIS pages and installer flow remain unchanged. The
+normal Windows Installer association icon remains on the `.msi` file itself; the
+installed application, shortcuts and Add/Remove Programs entry use the crest.
+
 ```powershell
-Get-FileHash -Algorithm SHA256 .\e-Munshi-Desktop-<version>-windows-x64-setup.exe
+Get-FileHash -Algorithm SHA256 .\e-Munshi-Desktop-Setup-v1.0.1.exe
 Get-Content .\SHA256SUMS.txt
-Get-AuthenticodeSignature .\e-Munshi-Desktop-<version>-windows-x64-setup.exe |
+Get-AuthenticodeSignature .\e-Munshi-Desktop-Setup-v1.0.1.exe |
   Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
 ```
+
+Direct packages from the unsigned multi-format `windows-release.yml` workflow are
+**not Authenticode-signed** unless release signing evidence says otherwise. Check
+the current release notes; never treat checksums as signatures or bypass
+SmartScreen. The separate signed `release.yml` updater release remains gated on a
+CA-issued Authenticode credential and Minisign secrets.
 
 ### Microsoft Store channel
 
 The Store edition is an unsigned x64 MSIX desktop-bridge package
-(`e-Munshi-Desktop-<version>-windows-x64-store-unsigned.msix`). Microsoft Store
+(`e-Munshi-Desktop-Store-v1.0.1.msix`, preserved from the verified `store-msix`
+Actions artifact; original workflow artifact filename
+`e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix`). Microsoft Store
 re-signs the package after certification, so a publisher CA certificate is not
 required for this channel. Store packages are built separately from the GitHub
 NSIS channel with the `store-channel` Cargo feature; that build disables the
@@ -424,6 +441,18 @@ the owner in Partner Center; later updates can use this approved workflow. No St
 submission has been executed.
 
 ## GitHub Releases and update mechanism
+
+Two workflows serve separate release modes:
+
+- `.github/workflows/windows-release.yml` — manual-only multi-format release
+  preparation for NSIS EXE, MSI, portable ZIP, preserved Store MSIX, manifest,
+  release notes and `SHA256SUMS.txt`. `publish_release` defaults to false;
+  publication requires an existing authorised `release_tag` and approval of the
+  protected `release` environment. It builds unsigned direct packages and never
+  rebuilds the Store MSIX. See [docs/WINDOWS_RELEASE.md](docs/WINDOWS_RELEASE.md).
+- `.github/workflows/release.yml` — the existing tag-triggered signed updater
+  release gate (Authenticode + Minisign, `release` environment and
+  `RELEASE_AUTHORIZATION`).
 
 The stable history remains `v1.0.0`; the remediated candidate is `1.0.1` and is not
 tagged or released by this branch. An authorised owner must first merge this PR and
