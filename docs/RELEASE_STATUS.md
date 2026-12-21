@@ -1,7 +1,9 @@
 # Release Status — e-Munshi Desktop
 
-**Current as of:** 21 December 2026 (Asia/Singapore)  
-**Latest published GitHub Release:** **e-Munshi Desktop v1.0.1**  
+**Current as of:** 21 December 2026 (Asia/Singapore)
+
+**Latest published GitHub Release:** **e-Munshi Desktop v1.0.1**
+
 **Release URL:** <https://github.com/admin-smkmil/emunshi/releases/tag/v1.0.1>
 
 ## Published GitHub Releases
