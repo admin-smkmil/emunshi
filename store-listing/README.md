@@ -1,6 +1,8 @@
 # Microsoft Store Listing Preparation — e-Munshi Desktop
 
-**Status:** prepared, not submitted, not publicly listed.
+**Status:** prepared for the published **v1.0.1** GitHub Release; Store submission,
+certification and public listing are account-holder Partner Center actions and are
+not claimed here.
 
 **Store Product ID:** `9N2LWF9TK7SW`
 

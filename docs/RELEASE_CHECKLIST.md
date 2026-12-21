@@ -1,8 +1,11 @@
 # Release Checklist — GitHub Releases + Microsoft Store
 
-Candidate version: **1.0.1** (not tagged/released at the time of this checklist)
+**Current status (21 December 2026):** `v1.0.1` is **published** as the latest
+GitHub Release at <https://github.com/admin-smkmil/emunshi/releases/tag/v1.0.1>.
+The checklist below is retained as the pre-publication gate checklist for future
+releases. `v1.0.0` has no Release; published Releases begin at v1.0.1.
 
-Current stable history: **v1.0.0** at `6164b2e…`
+Historical tag: **v1.0.0** at `6164b2e…` (no GitHub Release)
 
 Do not move, recreate or delete existing tags/releases. Do not merge/publish/submit automatically.
 

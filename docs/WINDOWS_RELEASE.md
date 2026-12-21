@@ -2,19 +2,28 @@
 
 ## Current state
 
-This guide covers the unsigned multi-format **preparation** release alongside the
-existing signed updater release and the preserved Microsoft Store MSIX.
+This guide covers the published unsigned multi-format **v1.0.1** GitHub Release
+alongside the preserved Microsoft Store MSIX and the separate signed-updater path.
 
-- Current production `main`: `e692a9c…`
-- Current stable tag: `v1.0.0`; **no `v1.0.1` tag or GitHub Release exists yet**
-  at preparation time.
-- Direct packages prepared by `windows-release.yml` are **unsigned** because no
+- **Latest published GitHub Release:** **v1.0.1**,
+  <https://github.com/admin-smkmil/emunshi/releases/tag/v1.0.1>.
+- **Release target:** merged `main` commit
+  `171671d88207c028e5fecfa3040482a7cb2c4401`; **published Releases begin at
+  v1.0.1**. The historical `v1.0.0` tag at `6164b2e…` has no GitHub Release and
+  remains immutable.
+- **Release provenance:** seven assets from merged-main CI run `50711169238`
+  artifact `windows-release-candidate` (ID `17401180042`, digest
+  `sha256:e4908b83855113b9701773c0cab850c00dc3bf0778d521d9e1ce058fc7b525c3`),
+  downloaded and independently revalidated before publication (68 checks passed).
+- Direct NSIS EXE/portable ZIP/MSI v1.0.1 packages are **unsigned** because no
   trusted CA-issued Authenticode credential is configured. They are not described
   as signed.
 - The verified Store MSIX is **not rebuilt** by this workflow. It is the preserved
   artifact from run `50654856329` with SHA-256
-  `e571340ff9781f472b50cad26858d00e23552f623cadf8a4a738b9eda0a57a1b`.
-- Microsoft Store submission/certification remains manual and separate.
+  `e571340ff9781f472b50cad26858d00e23552f623cadf8a4a738b9eda0a57a1b`, included as
+  a v1.0.1 Release asset for account-holder Partner Center upload/verification.
+- Microsoft Store certification/public listing remains manual and separate and is
+  not claimed by the GitHub Release.
 
 ## Release assets
 
@@ -167,30 +176,28 @@ publication. No release has been published by this preparation work.
   block-map, unsigned state).
 - Release notes name all four assets and include unsigned/Store-status disclosure.
 
-System-level NSIS/MSI installation and uninstallation tests are recorded **NOT
-TESTED** in the unsigned preparation environment because no trusted signature is
-available and administrator/elevation or user-machine changes were not performed;
-this avoids changing the user's installed software. Structural validation and
-portable launch test are executed separately. Perform clean Windows installation/
-upgrade/uninstall QA before representing these installers as field-tested.
+The final v1.0.1 NSIS installer passed a local silent install/uninstall QA run on
+Windows 11 x64: installed files and uninstall registry data were created and then
+removed successfully. The portable launch smoke test and MSI administrative
+extraction also passed. Elevated MSI install/uninstall, clean Windows 10 x64 and
+signed-installer field testing were not performed and are not claimed.
 
-## Release governance and owner actions
+## Publication record and future governance
 
-1. Review and merge this feature PR through protected review (no direct main push,
-   no auto-merge).
-2. Owner/admin creates/protects the GitHub `release` environment if not already
-   present (required reviewer(s), branch/tag restrictions) — only
-   `microsoft-store` currently exists on this repository; `release` must be
-   configured before `publish_release=true`.
-3. Owner creates and authorises an existing tag such as `v1.0.1` only after CI and
-   asset review; no production tag is created by this work.
-4. Owner manually dispatches `Windows Release (EXE, MSI, Portable ZIP, Store MSIX)`
-   with `release_tag=v1.0.1` and `publish_release=true`, then approves the
-   `release` environment deployment if satisfied. Until then, dispatch with
-   `publish_release=false` for a build-only candidate.
-5. For a trusted signed direct release, separately provision CA-issued Authenticode
+1. PR #11 was reviewed and merged as `main` commit `171671d…`; its merge tree is
+   identical to the tested branch tree. Merged-main CI run `50711169238` passed all
+   jobs and produced the verified `windows-release-candidate` artifact.
+2. **v1.0.1** was published on 21 December 2026 from those downloaded, revalidated
+   merged-main artifacts by the authorised account holder's instruction. The
+   release has 7 assets, targets `main`, is not a draft/prerelease and is the only
+   GitHub Release. `v1.0.0` has no Release.
+3. For future workflow-driven publication, the repository admin must configure and
+   protect the `release` environment with required reviewer(s) and branch/tag
+   restrictions before dispatching `windows-release.yml` with
+   `publish_release=true`. The build-only default remains `publish_release=false`.
+4. For a trusted signed direct release, separately provision CA-issued Authenticode
    credentials/variables (and existing Minisign pairing) and use signed
    `release.yml`; do not present unsigned assets as signed.
-6. Microsoft Store MSIX upload/certification remains the manual Partner Center
-   route described in [MICROSOFT_STORE.md](MICROSOFT_STORE.md) and the prior
-   verification handoff; this multi-format release does not replace or resubmit it.
+5. Microsoft Store MSIX upload/certification remains the manual Partner Center
+   route described in [MICROSOFT_STORE.md](MICROSOFT_STORE.md); the GitHub Release
+   does not submit, certify or publish a Store listing.

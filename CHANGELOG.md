@@ -10,6 +10,10 @@ No unreleased changes are recorded yet.
 
 ## [1.0.1] - 2026-12-21
 
+**Published:** GitHub Release [e-Munshi Desktop v1.0.1](https://github.com/admin-smkmil/emunshi/releases/tag/v1.0.1)
+on 21 December 2026. Published GitHub Releases begin at v1.0.1; the historical
+v1.0.0 tag remains unchanged and has no GitHub Release.
+
 ### Added
 
 - Fail-closed Windows Authenticode release controls: CA-issued Code Signing
