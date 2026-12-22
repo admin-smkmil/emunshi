@@ -1,6 +1,6 @@
 # Release Status — e-Munshi Desktop
 
-**Current as of:** 21 December 2026 (Asia/Singapore)
+**Current as of:** 22 December 2026 (Asia/Singapore)
 
 **Latest published GitHub Release:** **e-Munshi Desktop v1.0.1**
 
@@ -56,11 +56,19 @@ no GitHub Releases for v1.0.0 or any older version.
 
 ## Microsoft Store status
 
-The v1.0.1 GitHub Release includes the Store MSIX for the account holder to upload
-to Microsoft Partner Center and complete certification. **This GitHub Release does
-not claim Microsoft Store approval, certification or public listing.** Store
-listing content, age rating, pricing/availability, legal declarations, Partner
-Center verification and certification remain account-holder actions.
+**e-Munshi Desktop is publicly listed on the Microsoft Store** at
+<https://apps.microsoft.com/detail/9N2LWF9TK7SW> (Store Product ID
+`9N2LWF9TK7SW`). The listing URL was verified on 22 December 2026: HTTP 200 and
+page title “e-Munshi Desktop - Free download and install on Windows | Microsoft
+Store”. The store-installed edition is signed and serviced by Microsoft Store; its
+badge links from the README and the Store page is the authoritative availability
+listing.
+
+The v1.0.1 GitHub Release also preserves the verified unsigned Store-ingestion
+MSIX (`e-Munshi-Desktop-Store-v1.0.1.msix`) and its provenance for Partner Center
+ingestion traceability. Store certification/Partner Center metadata is managed by
+the account holder and is not independently asserted beyond the live public Store
+listing.
 
 ## Signing and updater notes
 

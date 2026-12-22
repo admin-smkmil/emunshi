@@ -77,11 +77,11 @@ entry for the current Windows user.
 
 ### Microsoft Store (MSIX) edition
 
-The planned Microsoft Store edition is an unsigned x64 MSIX package that
-Microsoft Store re-signs after certification. Store installs are updated by
-Microsoft Store; the GitHub/NSIS in-app updater is disabled in that build.
-There is no published Store listing or real-identity Store package yet; Partner
-Center identity and Store submission approvals are owner actions. See
+**e-Munshi Desktop is available on the Microsoft Store:**
+[apps.microsoft.com/detail/9N2LWF9TK7SW](https://apps.microsoft.com/detail/9N2LWF9TK7SW).
+The Store edition is an x64 MSIX desktop-bridge package that Microsoft Store signs
+and updates; the GitHub/NSIS in-app updater is disabled in that build. The public
+Store listing was verified live on 22 December 2026. See
 [docs/MICROSOFT_STORE.md](MICROSOFT_STORE.md) for the Store flow and current status.
 
 ## 4. First launch

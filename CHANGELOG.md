@@ -6,7 +6,12 @@ principles. Release tags use the `vMAJOR.MINOR.PATCH` form.
 
 ## [Unreleased]
 
-No unreleased changes are recorded yet.
+### Changed
+
+- README now displays the official Microsoft Store badge and live listing link
+  for e-Munshi Desktop: <https://apps.microsoft.com/detail/9N2LWF9TK7SW>.
+- Release documentation records the live public Store listing (verified
+  22 December 2026) alongside the preserved v1.0.1 Store MSIX asset.
 
 ## [1.0.1] - 2026-12-21
 
