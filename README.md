@@ -17,6 +17,16 @@
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
+<p align="center">
+  <a href="https://get.microsoft.com/installer/download/9n2lwf9tk7sw?referrer=appbadge" target="_self">
+    <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get it from Microsoft Store" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://apps.microsoft.com/detail/9N2LWF9TK7SW">e-Munshi Desktop on Microsoft Store</a>
+</p>
+
 > **Release status — 21 December 2026:** **e-Munshi Desktop v1.0.1** is the latest
 > published GitHub Release: [v1.0.1 Release notes](https://github.com/admin-smkmil/emunshi/releases/tag/v1.0.1).
 >
@@ -30,12 +40,12 @@
 >   show Unknown publisher/SmartScreen. Checksums are not publisher signatures and
 >   do not replace Authenticode; do not bypass SmartScreen. The separate signed
 >   `release.yml` remains the Authenticode + Minisign updater gate.
-> - **Microsoft Store:** the unsigned Store-ingestion MSIX is a release asset for
->   account-holder Partner Center upload/verification. **Microsoft Store
->   certification and public listing are not claimed by this GitHub Release.**
->   Store listing/rating/legal/pricing confirmation and certification remain owner
->   actions. Store API secrets and protected `microsoft-store` environment are
->   configured by the owner.
+> - **Microsoft Store:** **available now on the Microsoft Store:**
+>   [e-Munshi Desktop](https://apps.microsoft.com/detail/9N2LWF9TK7SW)
+>   (Store Product ID `9N2LWF9TK7SW`). The unsigned Store-ingestion MSIX is also
+>   preserved as a v1.0.1 Release asset. Microsoft Store manages signing, updates
+>   and certification for the Store-installed edition; the public Store page is the
+>   authoritative availability listing.
 > - **Verification:** v1.0.1 assets are from merged-main CI run `50711169238`
 >   artifact `windows-release-candidate` (ID `17401180042`, digest
 >   `sha256:e4908b83855113b9701773c0cab850c00dc3bf0778d521d9e1ce058fc7b525c3`)
@@ -181,40 +191,42 @@ CA-issued Authenticode credential and Minisign secrets.
 
 ### Microsoft Store channel
 
-The Store edition is an unsigned x64 MSIX desktop-bridge package
-(`e-Munshi-Desktop-Store-v1.0.1.msix`, preserved from the verified `store-msix`
-Actions artifact; original workflow artifact filename
-`e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix`). Microsoft Store
-re-signs the package after certification, so a publisher CA certificate is not
-required for this channel. Store packages are built separately from the GitHub
-NSIS channel with the `store-channel` Cargo feature; that build disables the
-GitHub/NSIS in-app updater and uses Microsoft Store updates instead. The
-authoritative Partner Center identity is committed and fail-closed
-(`GYTechDigitalServicesSolu.e-MunshiDesktop` / `CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9`,
-Store Product ID `9N2LWF9TK7SW`). The verified production-identity unsigned MSIX
-is published as a v1.0.1 Release asset for account-holder Partner Center upload and
-verification. Microsoft Store certification and public listing remain owner/
-certification actions and are not claimed here. See
-[docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md) and
+**Available now on the Microsoft Store:**
+[e-Munshi Desktop](https://apps.microsoft.com/detail/9N2LWF9TK7SW)
+(Store Product ID `9N2LWF9TK7SW`). Microsoft Store manages signing and updates for
+the Store-installed edition; a publisher CA certificate is not required for this
+channel. Store packages are built separately from the GitHub NSIS channel with the
+`store-channel` Cargo feature; that build disables the GitHub/NSIS in-app updater
+and uses Microsoft Store updates instead.
+
+The authoritative Partner Center identity is committed and fail-closed
+(`GYTechDigitalServicesSolu.e-MunshiDesktop` / `CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9`).
+The preserved unsigned x64 MSIX `e-Munshi-Desktop-Store-v1.0.1.msix` (original
+artifact `e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix` from the verified
+`store-msix` Actions artifact) is also included in the v1.0.1 GitHub Release for
+Partner Center ingestion provenance. The public Store listing was verified live on
+22 December 2026. See [docs/MICROSOFT_STORE.md](docs/MICROSOFT_STORE.md) and
 [`store-listing/README.md`](store-listing/README.md).
 
 ## Installation
 
 1. Download the installer and `SHA256SUMS.txt` from the same GitHub Release.
 2. Verify the SHA-256 value in PowerShell as shown above.
-3. Verify `Get-AuthenticodeSignature` reports `Valid`, a trusted certificate chain,
-   a trusted timestamp and the expected school publisher identity. If it does not,
-   stop and do not run the file.
+3. The v1.0.1 direct packages are currently **unsigned**; `Get-AuthenticodeSignature`
+   is expected to report `NotSigned` because no trusted CA-issued credential is
+   configured. Checksums establish integrity, not publisher identity. Never bypass
+   SmartScreen or Windows protections; if the checksum does not match or you do not
+   trust the official source, stop and do not run the file.
 4. Run the installer. The default **current-user** installation does not require
    administrator rights and creates Start menu and uninstall entries.
 5. If WebView2 is absent, the embedded Microsoft bootstrapper installs it silently.
 6. Start **e-Munshi Desktop** from the Start menu.
 
-Legacy local 1.0.0 candidates were **not Authenticode-signed** and are not eligible
-for the remediated release or installation validation. Never bypass or disable
-SmartScreen or Windows trust protections; if a candidate is unsigned or fails
-publisher verification, stop and report it. Minisign is the updater authenticity
-mechanism and is **not** a substitute for Windows Authenticode publisher identity.
+The v1.0.1 NSIS/portable/MSI direct assets are **not Authenticode-signed** and may
+show an Unknown publisher/SmartScreen warning. Never bypass or disable SmartScreen
+or Windows security protections. The Store edition is distributed and re-signed by
+Microsoft Store. Minisign is the updater authenticity mechanism and is **not** a
+substitute for Windows Authenticode publisher identity.
 See [docs/INSTALLATION.md](docs/INSTALLATION.md) for screenshots-free, step-by-step
 setup, upgrade, portable and removal procedures.
 

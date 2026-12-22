@@ -1,12 +1,13 @@
 # Microsoft Store Listing Preparation — e-Munshi Desktop
 
-**Status:** prepared for the published **v1.0.1** GitHub Release; Store submission,
-certification and public listing are account-holder Partner Center actions and are
-not claimed here.
+**Status:** **e-Munshi Desktop is publicly listed on the Microsoft Store** —
+<https://apps.microsoft.com/detail/9N2LWF9TK7SW> (verified live on 22 December
+2026). The v1.0.1 GitHub Release also preserves the verified unsigned
+Store-ingestion MSIX for Partner Center traceability.
 
 **Store Product ID:** `9N2LWF9TK7SW`
 
-**Store URL:** <https://apps.microsoft.com/detail/9N2LWF9TK7SW> (returned HTTP 410/ProductNotFound at the last verification; the listing is not yet publicly available)
+**Store URL:** <https://apps.microsoft.com/detail/9N2LWF9TK7SW> (live; verified HTTP 200 on 22 December 2026)
 
 **Publisher:** GYTech | Digital Services Solutions
 
@@ -123,10 +124,10 @@ before the privacy policy and support links are live and reviewed by the owner.
 
 ## Store listing publication status
 
-No Store submission has been made by this engineering work. The Store product
-identity is reserved in Partner Center, but the public Store URL currently returns
-`ProductNotFound`; prepare/publish only through the owner's authorised Partner
-Center account and the manual approved submission workflow.
+The Store listing is live at <https://apps.microsoft.com/detail/9N2LWF9TK7SW>.
+Store submission, certification and Partner Center release operations remain with
+the authorised account holder; this engineering work did not submit or certify the
+listing.
 
 See [`PRIVACY_QUESTIONNAIRE.md`](PRIVACY_QUESTIONNAIRE.md) and
 [`AGE_RATING_NOTES.md`](AGE_RATING_NOTES.md) for factual preparation notes.

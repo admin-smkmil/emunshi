@@ -7,14 +7,14 @@
 | MSIX packaging implementation | **Complete and validated** |
 | Authoritative Partner Center identity | **Configured in `packaging/msix/store-identity.json` and hardcoded fail-closed checks** |
 | Store-channel desktop build | **Working** — `store-channel` feature disables the GitHub/NSIS updater |
-| Production-identity unsigned MSIX | **Verified GitHub Actions artifact** from run `50654856329` — SHA-256 `e571340f…a57a1b`; preserved for release asset use; not submitted/certified |
+| Production-identity unsigned MSIX | **Verified GitHub Actions artifact** from run `50654856329` — SHA-256 `e571340f…a57a1b`; preserved in the v1.0.1 GitHub Release for Partner Center ingestion provenance |
 | Microsoft Store package workflow | **Implemented** — `.github/workflows/store-package.yml` |
 | Manual Store submission workflow | **Implemented/static-validated** — `.github/workflows/store-submission.yml` |
 | Store listing materials | **Prepared** — `store-listing/` |
 | WACK | **NOT EXECUTED** — `appcert.exe` requires elevation on this host |
 | Clean Store-signed install/launch/upgrade QA | **NOT EXECUTED** — no Store-certified package/flight |
-| Microsoft Store submission/certification | **NOT PERFORMED** — Store API secrets and protected `microsoft-store` environment are configured; owner submission/certification approval remains |
-| Public Store listing | Store URL returned HTTP 410/ProductNotFound at last check; not yet publicly listed |
+| Microsoft Store listing/certification | **Public Store listing is live**; Partner Center submission/certification records are managed by the account holder and were not independently accessed here |
+| Public Store listing | **Live** at <https://apps.microsoft.com/detail/9N2LWF9TK7SW> (verified 22 December 2026: HTTP 200, page title identifies e-Munshi Desktop) |
 | Publisher Authenticode certificate for Store MSIX | **Not required by this channel** — Microsoft Store re-signs after certification |
 
 This is separate from the GitHub Release direct-download channel, which still
@@ -190,11 +190,11 @@ the MSIX as unsigned Store-channel package, installs
 commits and polls via `msstore submission publish`/`poll`. It has read-only GitHub
 permissions and never creates/modifies a GitHub Release.
 
-**First Store publication and legal agreements must be completed by the authorised
-owner in Partner Center.** The CLI workflow is for subsequent updates only. Do not
-run it until the owner has completed any required first publication/listing fields
-and approved the candidate. If the public Store URL still returns ProductNotFound,
-the app is not publicly listed; do not claim publication.
+**The e-Munshi Desktop Store listing is publicly live at
+<https://apps.microsoft.com/detail/9N2LWF9TK7SW> (verified 22 December 2026).**
+The CLI workflow remains for owner-approved subsequent updates; legal agreements
+and Partner Center release operations remain the authorised account holder's
+responsibility.
 
 Required one-time submission setup (owner/admin):
 1. GitHub environment `microsoft-store` with required reviewers and restrictions.
