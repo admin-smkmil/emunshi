@@ -100,38 +100,39 @@ pub fn classify_navigation(url: &Url) -> NavigationDecision {
     if !url.username().is_empty() || url.password().is_some() {
         return NavigationDecision::Blocked;
     }
-    if is_public_suffix_or_empty_host(url) {
+    if url.scheme() == "mailto" {
+        return if is_allowed_external_url(url) {
+            NavigationDecision::External
+        } else {
+            NavigationDecision::Blocked
+        };
+    }
+    if !matches!(url.scheme(), "http" | "https") || is_public_suffix_or_empty_host(url) {
         return NavigationDecision::Blocked;
     }
     let host = url.host_str().unwrap_or_default();
-    if matches!(url.scheme(), "http" | "https") {
-        if host == PRODUCTION_HOST {
-            return if url.scheme() == "https" && url.port().is_none() {
-                NavigationDecision::Internal
-            } else {
-                NavigationDecision::Blocked
-            };
-        }
-        if AUTH_HOSTS.contains(&host) {
-            return if url.scheme() == "https" && url.port().is_none() {
-                NavigationDecision::Auth
-            } else {
-                NavigationDecision::Blocked
-            };
-        }
-        if is_lookalike_identity_host(host) {
-            return NavigationDecision::Blocked;
-        }
-        if url.scheme() == "https" && url.port().is_none() && is_allowed_external_url(url) {
-            return NavigationDecision::External;
-        }
-        if is_external_application_url(url) {
-            return NavigationDecision::ExternalApp;
-        }
+    if host == PRODUCTION_HOST {
+        return if url.scheme() == "https" && url.port().is_none() {
+            NavigationDecision::Internal
+        } else {
+            NavigationDecision::Blocked
+        };
+    }
+    if AUTH_HOSTS.contains(&host) {
+        return if url.scheme() == "https" && url.port().is_none() {
+            NavigationDecision::Auth
+        } else {
+            NavigationDecision::Blocked
+        };
+    }
+    if is_lookalike_identity_host(host) {
         return NavigationDecision::Blocked;
     }
-    if url.scheme() == "mailto" && is_allowed_external_url(url) {
+    if url.scheme() == "https" && url.port().is_none() && is_allowed_external_url(url) {
         return NavigationDecision::External;
+    }
+    if is_external_application_url(url) {
+        return NavigationDecision::ExternalApp;
     }
     NavigationDecision::Blocked
 }
