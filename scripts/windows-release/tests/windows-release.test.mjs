@@ -33,21 +33,21 @@ test("multi-format release config names the exact four package assets for v1.0.2
 
 test("preserved Store MSIX provenance matches the verified production artifact and official identity", () => {
   assert.equal(config.storeArtifact.provenancePreserved, true);
-  assert.equal(config.storeArtifact.workflowRunId, 50654856329);
+  assert.equal(config.storeArtifact.workflowRunId, 51255243180);
   assert.equal(config.storeArtifact.artifactName, "store-msix");
-  assert.equal(config.storeArtifact.artifactId, 17377554360);
+  assert.equal(config.storeArtifact.artifactId, 17630986377);
   assert.equal(config.storeArtifact.workflowName, "Microsoft Store MSIX Package");
-  assert.equal(config.storeArtifact.headSha, "e692a9c24451d6f7a40019c0afa7ed43e7f2a845");
-  assert.equal(config.storeArtifact.packageSha256, "e571340ff9781f472b50cad26858d00e23552f623cadf8a4a738b9eda0a57a1b");
-  assert.equal(config.storeArtifact.packageSizeBytes, 2880921);
-  assert.equal(config.storeArtifact.artifactZipSha256, "c49c435b4f4227b5b395e65f457acd53bb00ceda5c6cea965a02cdb9f97c684a");
+  assert.equal(config.storeArtifact.headSha, "c8bb3743eea44000433940d7a3865b21a83a7daf");
+  assert.equal(config.storeArtifact.packageSha256, "12090f8a4fee300d0b728cf64e79c87e86d55b41bbabc86246c21cafbf3d9168");
+  assert.equal(config.storeArtifact.packageSizeBytes, 2883476);
+  assert.equal(config.storeArtifact.artifactZipSha256, "7b64f1612dcf05e8dfb58a915caa735abf1385c6b5826ad213d10bbf774525a6");
   assert.equal(config.storeArtifact.packageSha256, validation.msixSha256);
   assert.equal(config.storeArtifact.packageSizeBytes, validation.msixSizeBytes);
   assert.equal(config.storeArtifact.packageIdentityName, identity.identityName);
   assert.equal(config.storeArtifact.identityPublisher, identity.identityPublisher);
   assert.equal(config.storeArtifact.storeProductId, identity.storeProductId);
   assert.equal(config.storeArtifact.msixVersion, validation.msixVersion);
-  assert.equal(config.storeArtifact.msixVersion, "1.0.1.0");
+  assert.equal(config.storeArtifact.msixVersion, "1.0.2.0");
   assert.equal(validation.packageIdentityName, identity.identityName);
   assert.equal(validation.identityPublisher, identity.identityPublisher);
   assert.equal(validation.unsigned, true);
