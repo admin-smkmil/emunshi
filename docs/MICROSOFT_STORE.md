@@ -7,13 +7,13 @@
 | MSIX packaging implementation | **Complete and validated** |
 | Authoritative Partner Center identity | **Configured in `packaging/msix/store-identity.json` and hardcoded fail-closed checks** |
 | Store-channel desktop build | **Working** — `store-channel` feature disables the GitHub/NSIS updater |
-| Current production-identity unsigned MSIX | **v1.0.2** — Store workflow run `51255243180`, artifact `store-msix` ID `17630986377`; package `e-Munshi-Desktop-1.0.2-windows-x64-store-unsigned.msix` SHA-256 `12090f8a…3d9168`; v1.0.2.0, x64, validated, submitted in Partner Center Submission 2 |
+| Current production-identity unsigned MSIX | **v1.0.3** — Store workflow run `51278717710`, artifact `store-msix` ID `17639597165`; package `e-Munshi-Desktop-1.0.3-windows-x64-store-unsigned.msix` SHA-256 `05e9df09…f1269`; v1.0.3.0, x64, validated, submitted in Partner Center Submission 3 |
 | Microsoft Store package workflow | **Implemented** — `.github/workflows/store-package.yml` |
 | Manual Store submission workflow | **Implemented/static-validated** — `.github/workflows/store-submission.yml` |
 | Store listing materials | **Prepared** — `store-listing/` |
 | WACK | **NOT EXECUTED** — `appcert.exe` requires elevation on this host |
 | Clean Store-signed install/launch/upgrade QA | **NOT EXECUTED** — no Store-certified package/flight |
-| Microsoft Store listing/certification | **Public Store listing is live (v1.0.1)**; **v1.0.2 update — Submission 2 — submitted 23 December 2026, status `Update in certification`, stage Pre-processing**; rollout subject to Microsoft certification |
+| Microsoft Store listing/certification | **Public Store listing is live (v1.0.2)**; **v1.0.3 update — Submission 3 — submitted 23 December 2026, status `Update in certification`, stage Pre-processing**; rollout subject to Microsoft certification |
 | Public Store listing | **Live** at <https://apps.microsoft.com/detail/9N2LWF9TK7SW> (verified 22 December 2026: HTTP 200, page title identifies e-Munshi Desktop) |
 | v1.0.1 Store MSIX (previous) | Preserved from run `50654856329` — SHA-256 `e571340f…a57a1b`; unchanged in the v1.0.1 GitHub Release |
 | Publisher Authenticode certificate for Store MSIX | **Not required by this channel** — Microsoft Store re-signs after certification |
@@ -103,7 +103,7 @@ Artifact: `e-Munshi-Desktop-<version>-windows-x64-store-unsigned.msix` — **uns
 for Store ingestion; Microsoft Store re-signs after certification. Do not upload a
 development/self-signed package; the validator rejects `AppxSignature.p7x`.
 
-Version mapping: stable SemVer `1.0.2` → `1.0.2.0` (four numeric parts, each
+Version mapping: stable SemVer `1.0.3` → `1.0.3.0` (four numeric parts, each
 0–65535; first three align with SemVer; explicit validated `-PackageVersion` for
 pre-release/revision override).
 
@@ -193,12 +193,13 @@ permissions and never creates/modifies a GitHub Release.
 
 **The e-Munshi Desktop Store listing is publicly live at
 <https://apps.microsoft.com/detail/9N2LWF9TK7SW> (verified 22 December 2026).**
-The current public submission is v1.0.1. **v1.0.2 Update:** on 23 December 2026
-the validated package `e-Munshi-Desktop-1.0.2-windows-x64-store-unsigned.msix`
-was uploaded to Partner Center Submission 2, the English “What's new in this
-version” text was saved, and the update was submitted for certification. Status:
-**Update in certification — Pre-processing**. v1.0.2 is not yet publicly live;
-rollout depends on Microsoft Store certification.
+Partner Center Store presence shows **Submission 2 (v1.0.2)** as the current live
+public Store submission. **v1.0.3 Update:** on 23 December 2026 the validated
+package `e-Munshi-Desktop-1.0.3-windows-x64-store-unsigned.msix` was uploaded to
+Partner Center Submission 3 (ID `1152921505702808588`), the English “What's new in
+this version” text was saved, and the update was submitted for certification.
+Status: **Update in certification — Pre-processing**. v1.0.3 is not yet publicly
+live; rollout depends on Microsoft Store certification.
 The CLI workflow remains for owner-approved subsequent updates; legal agreements
 and Partner Center release operations remain the authorised account holder's
 responsibility.
@@ -221,7 +222,7 @@ mock IPC/sample data; no real account/student data). The canonical privacy polic
 and support URLs returned HTTP 200 from the official public repository at last
 check. Age rating, pricing/availability and legal agreements are owner decisions —
 do not claim a rating/certification before it is issued. The public Store listing
-is live; the v1.0.2 update is in Microsoft Store certification as recorded above.
+is live; the v1.0.3 update is in Microsoft Store certification as recorded above.
 
 ## 8. Submission checklist
 

@@ -2,12 +2,14 @@
 
 **Status:** **e-Munshi Desktop is publicly listed on the Microsoft Store** —
 <https://apps.microsoft.com/detail/9N2LWF9TK7SW> (verified live on 22 December
-2026; the public submission is currently v1.0.1). The **v1.0.2 GitHub Release** is
-published with the fix for external applications opening in isolated native
-windows. Partner Center **Submission 2** for v1.0.2 was submitted on
-23 December 2026 and shows **Update in certification** (Pre-processing); the
-English listing “What's new in this version” was updated. Store publication of
-v1.0.2 remains subject to Microsoft certification and rollout.
+2026; Partner Center Store presence shows Submission 2 / v1.0.2 as the current
+public submission). The **v1.0.3 GitHub Release** is published with the fix for
+all external applications opening in a new default-browser window and the
+workspace reduced-motion CPU guard. Partner Center **Submission 3** (ID
+`1152921505702808588`) for v1.0.3 was submitted on 23 December 2026 and shows
+**Update in certification** (Pre-processing); the English listing “What's new in
+this version” was updated. Store publication of v1.0.3 remains subject to
+Microsoft certification and rollout.
 
 **Store Product ID:** `9N2LWF9TK7SW`
 
@@ -130,9 +132,9 @@ before the privacy policy and support links are live and reviewed by the owner.
 
 The Store listing is live at <https://apps.microsoft.com/detail/9N2LWF9TK7SW>.
 On 23 December 2026 the authorised Partner Center session was used to upload the
-validated v1.0.2 Store MSIX, update the listing release notes and submit
-Submission 2 for certification. Only Microsoft Store can complete certification
-and publish the update; do not describe v1.0.2 as publicly live until Partner
+validated v1.0.3 Store MSIX, update the listing release notes and submit
+Submission 3 for certification. Only Microsoft Store can complete certification
+and publish the update; do not describe v1.0.3 as publicly live until Partner
 Center reports it published.
 
 See [`PRIVACY_QUESTIONNAIRE.md`](PRIVACY_QUESTIONNAIRE.md) and

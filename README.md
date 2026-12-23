@@ -27,18 +27,22 @@
   <a href="https://apps.microsoft.com/detail/9N2LWF9TK7SW">e-Munshi Desktop on Microsoft Store</a>
 </p>
 
-> **Release status — 23 December 2026:** **e-Munshi Desktop v1.0.2** is the latest
-> published GitHub Release: [v1.0.2 Release notes](https://github.com/admin-smkmil/emunshi/releases/tag/v1.0.2).
+> **Release status — 23 December 2026:** **e-Munshi Desktop v1.0.3** is the latest
+> published GitHub Release: [v1.0.3 Release notes](https://github.com/admin-smkmil/emunshi/releases/tag/v1.0.3).
 >
-> - **GitHub Releases history:** **v1.0.2** is latest and **v1.0.1** is the previous
->   published Release. The historical `v1.0.0` tag remains unchanged at `6164b2e…`
->   and has **no GitHub Release**; v1.0.0 and older are not published releases.
+> - **GitHub Releases history:** **v1.0.3** is latest; **v1.0.2** and **v1.0.1**
+>   are previous published Releases. The historical `v1.0.0` tag remains unchanged
+>   at `6164b2e…` and has **no GitHub Release**; v1.0.0 and older are not published
+>   releases.
 > - **Assets:** NSIS Setup EXE, Portable ZIP, x64 MSI, verified Store MSIX,
 >   `SHA256SUMS.txt`, `release-manifest.json` and `RELEASE_NOTES.md`.
-> - **What's fixed in 1.0.2:** external applications added in e-Munshi now open in
->   their own isolated native Windows window while the e-Munshi workspace stays on
->   its current page. The window has no Tauri capabilities or initialization script
->   and allows only HTTP(S) navigation.
+> - **What's fixed in 1.0.3:** all external applications added in e-Munshi now open
+>   reliably in a new default-browser window (Chrome/Edge/Brave/Vivaldi/Opera
+>   `--new-window`, Firefox `-new-window`) outside e-Munshi Desktop's WebView2
+>   process, leaving the workspace on its current page. The former secondary in-app
+>   WebView2 window stayed blank for these sites. The workspace now also injects a
+>   reduced-motion style that stops the heavy `gh-drift` background animation,
+>   reducing idle GPU/CPU to low single digits.
 > - **Signing:** direct NSIS/portable/MSI packages are currently **unsigned**
 >   because no trusted CA-issued Authenticode credential is configured; Windows may
 >   show Unknown publisher/SmartScreen. Checksums are not publisher signatures and
@@ -46,18 +50,19 @@
 >   `release.yml` remains the Authenticode + Minisign updater gate.
 > - **Microsoft Store:** **available now on the Microsoft Store:**
 >   [e-Munshi Desktop](https://apps.microsoft.com/detail/9N2LWF9TK7SW)
->   (Store Product ID `9N2LWF9TK7SW`; public page currently serves v1.0.1).
->   The **v1.0.2 Store update was submitted for Microsoft certification on
->   23 December 2026** (Submission 2): package Validated, Store listing What's new
->   updated, current stage **In certification / Pre-processing**. The public Store
->   page will reflect v1.0.2 only after Microsoft Store certification and rollout.
-> - **Verification:** v1.0.2 assets are from merged-main CI run `51259182684`
->   artifact `windows-release-candidate` (ID `17631787487`, digest
->   `sha256:2fa4e264dd8241f96596c8783ac2e3e74fbf0a04a9dcf8b8af2737641aafeec4`)
+>   (Store Product ID `9N2LWF9TK7SW`; public Store presence currently serves
+>   v1.0.2). The **v1.0.3 Store update was submitted for Microsoft certification
+>   on 23 December 2026** (Submission 3, ID `1152921505702808588`): package
+>   Validated, Store listing What's new updated, current stage **In certification /
+>   Pre-processing**. The public Store page will reflect v1.0.3 only after
+>   Microsoft Store certification and rollout.
+> - **Verification:** v1.0.3 assets are from merged-main CI run `51282100846`
+>   artifact `windows-release-candidate` (ID `17641830604`, digest
+>   `sha256:fe61d3f6b4edab7fbe9ba4e2f2ffd7900e2743a064baf7f4e2955e835403e8fc`)
 >   and passed staged independent validation (69 checks, 0 failures).
 >
 > See [docs/RELEASE_STATUS.md](docs/RELEASE_STATUS.md) for the current release
-> record and the [v1.0.2 release notes](docs/releases/v1.0.2.md). The v1.0.0 tag is
+> record and the [v1.0.3 release notes](docs/releases/v1.0.3.md). The v1.0.0 tag is
 > not moved, recreated or reused.
 
 ## Overview
