@@ -14,7 +14,9 @@ Factual notes for completing the questionnaire accurately:
   created and authorised by the existing school system, not by this app.
 - The app requires an existing account and internet connection; there is no
   offline school-record access.
-- External links open in the default browser only after an allowlist check.
+- Allowlisted ecosystem links open in the default browser; external applications
+  added in e-Munshi open in a separate isolated native window with no desktop
+  commands. Other non-web schemes are blocked.
 - Privacy policy URL for the questionnaire:
   <https://github.com/admin-smkmil/emunshi/blob/main/PRIVACY.md>.
 - Support URL:

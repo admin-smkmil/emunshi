@@ -123,11 +123,11 @@ native commands.
 | --- | --- |
 | `main.rs` | Windows GUI subsystem entry point |
 | `lib.rs` | Tauri builder/plugins, menu construction, native commands, workspace window and download policy |
-| `policy.rs` | Fixed production origin, navigation classification, external-link allowlist and tests |
+| `policy.rs` | Fixed production origin, navigation classification (internal/auth/allowlisted external/isolated external application), hub external-link allowlist and tests |
 | `models.rs` | Serde contracts with `camelCase` JSON for the hub |
 | `settings.rs` | Per-user JSON load/save/fallback and tests |
 | `diagnostics.rs` | DNS, TCP, rustls/HTTPS probe, InfinityFree challenge detection, connection mapping and tests |
-| `workspace_init.js` | Small document-start script that converts `target=_blank` / `window.open` into ordinary top-level navigations for Rust to classify |
+| `workspace_init.js` | Small document-start script that converts `target=_blank` / `window.open` (including HTTP external applications) into ordinary top-level navigations for Rust to classify |
 
 The native command surface is intentionally small:
 
@@ -153,13 +153,36 @@ spawn, SQL, cookie-read or evaluation command exposed to JavaScript.
   are available on later launches in the same Windows user profile.
 - It is **not** listed in `src-tauri/capabilities/main-window.json`, so it has no
   Tauri command, event, window or plugin permissions.
-- `on_navigation` applies `policy::classify_navigation`; `on_new_window` denies all
-  new windows and opens only allowlisted external links in the default browser.
+- `on_navigation` applies `policy::classify_navigation`. Internal/auth pages stay
+  in the workspace; allowlisted ecosystem links open in the default browser; other
+  HTTP(S) external application destinations open in a new isolated native window;
+  everything else is denied. `on_new_window` denies native popup windows and routes
+  allowlisted links and external applications through the same native handlers.
 - `on_download` blocks executable/script extensions and emits a notice to the hub;
   other downloads use WebView2's normal download behaviour.
 - No custom remote JavaScript with native authority is injected. The small
   compatibility script only reroutes new-tab/top-level link requests so Rust can
   classify them.
+
+### 3.3.1 External application windows
+
+- User-added external applications linked from the e-Munshi workspace are opened
+  as `external-app-<sequence>` top-level windows, leaving the workspace on its
+  current page.
+- The label prefix is deliberately not listed in any Tauri capability; external
+  application windows receive no Tauri command, event, updater, notification or
+  filesystem permission. No `workspace_init.js` script is injected into them.
+- Window title is `<host> — e-Munshi Desktop`; initial size 1100 × 800 with a
+  680 × 520 minimum, resizable and centered.
+- Only HTTP(S) URLs with a host and without embedded credentials/userinfo are
+  accepted. Navigation inside the window is limited to the same HTTP(S) shape;
+  non-web schemes are denied. Links that open a new window from an external
+  application create another isolated external-application window.
+- If the native window cannot be created, the validated URL falls back to the
+  system default browser so the application still opens in a separate window.
+- The workspace download extension guard also applies to external-application
+  windows. Hub-launched links still use the narrower fixed allowlist and system
+  browser; `open_external_link` is not widened.
 
 ### 3.4 Session-cleaner view
 
@@ -269,11 +292,12 @@ the current 1.0.0 build is not Authenticode-signed.
 | --- | --- | --- | --- |
 | Hub UI → Rust | Bundled local assets | Browser JavaScript in main WebView | Capability limited to `main`; typed commands; no raw file/shell/URL fetch API |
 | Remote workspace → Native | Rust core | Remote production page and any content it loads | Workspace not in any capability; no IPC access |
-| Workspace navigation | Fixed origin/Auth/allowlist | User-clicked links, redirects, popups | Native `classify_navigation`, deny by default, popup denial, top-level rerouting |
+| Workspace navigation | Fixed origin/Auth/allowlist or isolated external-app window | User-clicked links, redirects, popups | Native `classify_navigation`; HTTP(S) external applications open in non-capability `external-app-*` windows; other shapes denied |
 | Workspace downloads | Document types | Executable/script content | Extension block list + user browser download path; no auto-execution |
 | Update channel | Embedded Minisign public key | GitHub release network response | Signature verification by Tauri plugin; release secret required; no unsigned fallback |
 | Authentication | e-Munshi server + WebView2 cookie jar | Desktop settings, hub JS | No credential storage or cookie-reading command; existing login flow unchanged |
-| External link opening | OS default browser | URL from hub/workspace | Native allowlist for scheme, host, path prefix, credentials and port |
+| Hub external link opening | OS default browser | URL from hub | Native allowlist for scheme, host, path prefix, credentials and port |
+| Workspace external application opening | Isolated native window or default-browser fallback | HTTP(S) URL from e-Munshi workspace | HTTP(S), host, no userinfo; no Tauri capability; navigation limited to HTTP(S); download guard applied |
 
 Full assessment and residual risks are in
 [SECURITY_ASSESSMENT.md](SECURITY_ASSESSMENT.md); implementation detail is in

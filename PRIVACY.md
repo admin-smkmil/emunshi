@@ -33,8 +33,13 @@ background crash-reporting upload in this client.
   updater requests update metadata from the repository's GitHub Releases endpoint.
   GitHub receives ordinary request data such as IP address and user agent. No
   school records or credentials are sent.
-- **Optional external links:** known school/ecosystem destinations open in your
-  default browser only when you choose them. That browser's privacy notice applies.
+- **Optional external links and applications:** known school/ecosystem destinations
+  open in your default browser only when you choose them; that browser's privacy
+  notice applies. User-added external applications open when you choose them in a
+  separate native window loaded from the third-party URL. That provider's privacy
+  notice applies. The external-application window has no Tauri desktop commands but
+  shares this app's WebView2 profile, so its site cookies/session may be retained
+  like browser data; clear local session data removes WebView2 browsing data.
 - **Optional notifications:** Windows notifications are rendered locally by the
   operating system; no school-activity notification is sent.
 

@@ -24,7 +24,11 @@ certification.
   connection diagnostics. Diagnostics send no credentials/cookies/user identifiers.
 - `https://github.com/admin-smkmil/emunshi/releases/...` — GitHub direct channel
   updater only; not used by Microsoft Store-channel builds.
-- Allowlisted external links open in the user's default browser only when chosen.
+- Allowlisted ecosystem links open in the user's default browser when chosen.
+  User-added external applications from the e-Munshi workspace open in a separate
+  isolated native window with no Tauri desktop permissions; the third-party site's
+  privacy notice applies and its WebView2 cookies/session are stored under the
+  app's profile until cleared or expired.
 - Windows notifications are rendered locally by the operating system; no
   school-activity notification is sent by a server push.
 

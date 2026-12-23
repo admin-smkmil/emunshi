@@ -4,6 +4,7 @@ mod policy;
 mod settings;
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use percent_encoding::percent_decode_str;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
@@ -14,12 +15,14 @@ use url::Url;
 
 use models::{ConnectionReport, DesktopInfo, DesktopSettings, DiagnosticReport};
 use policy::{
-    classify_navigation, is_allowed_external_url, production_url, validate_external_url,
-    NavigationDecision, PRODUCTION_ORIGIN,
+    classify_navigation, is_allowed_external_url, is_external_application_url, production_url,
+    validate_external_url, NavigationDecision, PRODUCTION_ORIGIN,
 };
 
 const MAIN_LABEL: &str = "main";
 const WORKSPACE_LABEL: &str = "workspace";
+const EXTERNAL_APP_LABEL_PREFIX: &str = "external-app-";
+static EXTERNAL_APP_WINDOW_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 
 const INSTALLATION_GUIDE: &str =
     "https://github.com/admin-smkmil/emunshi/blob/main/docs/INSTALLATION.md";
@@ -88,6 +91,60 @@ fn open_in_browser(app: &AppHandle, url: &Url) -> Result<(), String> {
     app.opener()
         .open_url(url.as_str(), None::<&str>)
         .map_err(|_| "The default browser could not be opened.".to_string())
+}
+
+fn next_external_app_label() -> String {
+    format!(
+        "{EXTERNAL_APP_LABEL_PREFIX}{}",
+        EXTERNAL_APP_WINDOW_SEQUENCE.fetch_add(1, Ordering::Relaxed)
+    )
+}
+
+/// Open a user-added external application in its own top-level window.
+///
+/// The window label is deliberately not included in any Tauri capability, so
+/// the external application has no IPC commands, updater, notification or
+/// filesystem authority. Navigation inside the window is limited to HTTP(S).
+/// If the native window cannot be created, fall back to the system browser so
+/// the user's external application still opens in a separate window.
+fn open_external_application(app: &AppHandle, url: &Url) -> Result<(), String> {
+    if !is_external_application_url(url) {
+        return Err("This external application address is not a valid HTTP(S) URL.".to_string());
+    }
+
+    let host = url.host_str().unwrap_or("External application");
+    let popup_app = app.clone();
+    let download_app = app.clone();
+    let window = WebviewWindowBuilder::new(
+        app,
+        next_external_app_label(),
+        WebviewUrl::External(url.clone()),
+    )
+    .title(format!("{host} — e-Munshi Desktop"))
+    .inner_size(1100.0, 800.0)
+    .min_inner_size(680.0, 520.0)
+    .resizable(true)
+    .center()
+    .on_navigation(is_external_application_url)
+    .on_new_window(move |candidate, _features| {
+        if is_external_application_url(&candidate) {
+            let _ = open_external_application(&popup_app, &candidate);
+        }
+        NewWindowResponse::Deny
+    })
+    .on_download(move |_webview, event| handle_download(&download_app, event))
+    .build();
+
+    match window {
+        Ok(window) => {
+            let _ = window.set_focus();
+            Ok(())
+        }
+        Err(_) => app
+            .opener()
+            .open_url(url.as_str(), None::<&str>)
+            .map_err(|_| "The external application window could not be opened.".to_string()),
+    }
 }
 
 #[tauri::command]
@@ -178,11 +235,23 @@ async fn open_workspace(app: AppHandle) -> Result<(), String> {
             let _ = open_in_browser(&navigation_app, url);
             false
         }
+        NavigationDecision::ExternalApp => {
+            let _ = open_external_application(&navigation_app, url);
+            false
+        }
         NavigationDecision::Blocked => false,
     })
     .on_new_window(move |url, _features| {
-        if matches!(classify_navigation(&url), NavigationDecision::External) {
-            let _ = open_in_browser(&new_window_app, &url);
+        match classify_navigation(&url) {
+            NavigationDecision::External => {
+                let _ = open_in_browser(&new_window_app, &url);
+            }
+            NavigationDecision::ExternalApp => {
+                let _ = open_external_application(&new_window_app, &url);
+            }
+            NavigationDecision::Internal
+            | NavigationDecision::Auth
+            | NavigationDecision::Blocked => {}
         }
         NewWindowResponse::Deny
     })
@@ -478,5 +547,29 @@ mod tests {
                 "expected allowed: {raw}"
             );
         }
+    }
+
+    #[test]
+    fn external_application_window_labels_are_unique_and_outside_capabilities() {
+        let first = next_external_app_label();
+        let second = next_external_app_label();
+        assert_ne!(first, second);
+        assert!(first.starts_with(EXTERNAL_APP_LABEL_PREFIX));
+        assert!(second.starts_with(EXTERNAL_APP_LABEL_PREFIX));
+        assert_ne!(first, MAIN_LABEL);
+        assert_ne!(first, WORKSPACE_LABEL);
+    }
+
+    #[test]
+    fn capability_configuration_excludes_external_application_windows() {
+        let raw = include_str!("../capabilities/main-window.json");
+        let capability: serde_json::Value =
+            serde_json::from_str(raw).expect("main capability must be valid JSON");
+        let windows = capability["windows"]
+            .as_array()
+            .expect("main capability must list windows");
+        assert_eq!(windows.len(), 1);
+        assert_eq!(windows[0], MAIN_LABEL);
+        assert!(!raw.contains(EXTERNAL_APP_LABEL_PREFIX));
     }
 }

@@ -108,7 +108,8 @@ The compact 1024 × 720 layout is also captured at
 - **Signed updates** — Minisign-verified updater artifacts from GitHub Releases,
   with optional Windows notifications when an update is available.
 - **Desktop integration** — native menu, remembered window size/position,
-  single-instance focus behaviour and external links in the default browser.
+  single-instance focus behaviour, allowlisted ecosystem links in the default
+  browser, and user-added external applications in isolated native windows.
 - **Download guard** — executable/script file types are refused as a
   defence-in-depth measure; ordinary document downloads are handed to WebView2.
 - **Least-privilege security** — no embedded API credentials, no telemetry, no
