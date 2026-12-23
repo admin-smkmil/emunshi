@@ -1,7 +1,7 @@
 {
   "name": "emunshi-desktop",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Secure Windows desktop gateway to the e-Munshi Digital Ecosystem.",
   "type": "module",
   "engines": {

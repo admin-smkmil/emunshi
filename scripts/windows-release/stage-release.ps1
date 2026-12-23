@@ -1,13 +1,13 @@
 #requires -Version 5.1
 <#
-Stage the v1.0.1 multi-format Windows release assets from an unsigned non-Store
+Stage the v1.0.2 multi-format Windows release assets from an unsigned non-Store
 Tauri build and the preserved verified Microsoft Store artifact.
 
 Outputs (as configured in packaging/windows-release/release-config.json):
-  e-Munshi-Desktop-Setup-v1.0.1.exe
-  e-Munshi-Desktop-Portable-v1.0.1.zip
-  e-Munshi-Desktop-x64-v1.0.1.msi
-  e-Munshi-Desktop-Store-v1.0.1.msix
+  e-Munshi-Desktop-Setup-v1.0.2.exe
+  e-Munshi-Desktop-Portable-v1.0.2.zip
+  e-Munshi-Desktop-x64-v1.0.2.msi
+  e-Munshi-Desktop-Store-v1.0.2.msix
   SHA256SUMS.txt
   release-manifest.json
   RELEASE_NOTES.md
