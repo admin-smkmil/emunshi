@@ -4,7 +4,6 @@ mod policy;
 mod settings;
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use percent_encoding::percent_decode_str;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
@@ -21,9 +20,6 @@ use policy::{
 
 const MAIN_LABEL: &str = "main";
 const WORKSPACE_LABEL: &str = "workspace";
-const EXTERNAL_APP_LABEL_PREFIX: &str = "external-app-";
-const MAX_EXTERNAL_APPLICATION_WINDOWS: usize = 8;
-static EXTERNAL_APP_WINDOW_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 
 const INSTALLATION_GUIDE: &str =
     "https://github.com/admin-smkmil/emunshi/blob/main/docs/INSTALLATION.md";
@@ -94,102 +90,116 @@ fn open_in_browser(app: &AppHandle, url: &Url) -> Result<(), String> {
         .map_err(|_| "The default browser could not be opened.".to_string())
 }
 
-fn next_external_app_label() -> String {
-    format!(
-        "{EXTERNAL_APP_LABEL_PREFIX}{}",
-        EXTERNAL_APP_WINDOW_SEQUENCE.fetch_add(1, Ordering::Relaxed)
-    )
-}
-
-fn external_application_window_count(app: &AppHandle) -> usize {
-    app.webview_windows()
-        .keys()
-        .filter(|label| label.starts_with(EXTERNAL_APP_LABEL_PREFIX))
-        .count()
-}
-
-fn allow_external_application_navigation(url: &Url) -> bool {
-    // WebView2 may dispatch internal document navigations (about:, blob:,
-    // data:) while attaching or while running an embedded auth/captcha frame.
-    // These schemes are still isolated inside the capability-free external-app
-    // window; file:/javascript:/custom OS schemes remain denied.
-    is_external_application_url(url) || matches!(url.scheme(), "about" | "blob" | "data")
-}
-
-/// Queue external-application window creation for a later main-thread turn.
-///
-/// This MUST NOT call `open_external_application` directly from a WebView2
-/// navigation/new-window callback. Creating another WebView2 controller while
-/// the first WebView2 is still dispatching that callback re-enters WebView2,
-/// leaving the new window blank and its renderer/GPU process spinning. Posting
-/// the work through Tauri's event loop lets the navigation callback return
-/// first, then creates the window safely on the UI thread.
+/// Queue opening an external application outside the workspace callback.
 fn schedule_external_application(app: &AppHandle, url: &Url) {
     let task_app = app.clone();
     let task_url = url.clone();
     if app
         .run_on_main_thread(move || {
-            let _ = open_external_application(&task_app, &task_url);
+            let _ = open_external_application_in_default_browser(&task_app, &task_url);
         })
         .is_err()
     {
-        let _ = app.opener().open_url(url.as_str(), None::<&str>);
+        let _ = open_external_application_in_default_browser(app, url);
     }
 }
 
-/// Open a user-added external application in its own top-level window.
+/// Open a user-added external application outside e-Munshi's workspace and hub.
 ///
-/// The window label is deliberately not included in any Tauri capability, so
-/// the external application has no IPC commands, updater, notification or
-/// filesystem authority. Navigation inside the window is limited to HTTP(S).
-/// Callers must reach this through `schedule_external_application`, never
-/// directly inside a WebView2 callback. A bounded number of windows prevents
-/// a page from repeatedly opening windows until memory is exhausted.
-/// If the native window cannot be created, fall back to the system browser so
-/// the user's external application still opens in a separate window.
-fn open_external_application(app: &AppHandle, url: &Url) -> Result<(), String> {
+/// These applications are arbitrary third-party sites, not trusted e-Munshi
+/// pages. The previous in-app secondary WebView2 window was left stuck at
+/// about:blank for idMe (even when created outside the navigation callback and
+/// when navigation was also driven through CDP), while the site loads normally
+/// in the system browser. Route them to the default browser in a new window so
+/// they display reliably and do not add another WebView2 process tree to the
+/// app. Only validated HTTP(S) URLs are accepted; the hub allowlist remains
+/// unchanged for allowlisted links.
+fn open_external_application_in_default_browser(app: &AppHandle, url: &Url) -> Result<(), String> {
     if !is_external_application_url(url) {
         return Err("This external application address is not a valid HTTP(S) URL.".to_string());
     }
-    if external_application_window_count(app) >= MAX_EXTERNAL_APPLICATION_WINDOWS {
-        return Err(
-            "The external application window limit was reached. Close an external application window and try again."
-                .to_string(),
-        );
+    #[cfg(target_os = "windows")]
+    if launch_default_browser_new_window(url) {
+        return Ok(());
     }
+    app.opener()
+        .open_url(url.as_str(), None::<&str>)
+        .map_err(|_| "The default browser could not be opened.".to_string())
+}
 
-    let host = url.host_str().unwrap_or("External application");
-    let popup_app = app.clone();
-    let download_app = app.clone();
-    let window = WebviewWindowBuilder::new(
-        app,
-        next_external_app_label(),
-        WebviewUrl::External(url.clone()),
-    )
-    .title(format!("{host} — e-Munshi Desktop"))
-    .inner_size(1100.0, 800.0)
-    .min_inner_size(680.0, 520.0)
-    .resizable(true)
-    .center()
-    .on_navigation(allow_external_application_navigation)
-    .on_new_window(move |candidate, _features| {
-        if is_external_application_url(&candidate) {
-            schedule_external_application(&popup_app, &candidate);
-        }
-        NewWindowResponse::Deny
-    })
-    .on_download(move |_webview, event| handle_download(&download_app, event))
-    .build();
+#[cfg(target_os = "windows")]
+fn launch_default_browser_new_window(url: &Url) -> bool {
+    let Some(executable) = default_browser_executable() else {
+        return false;
+    };
+    let filename = executable
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let mut command = std::process::Command::new(&executable);
+    use std::os::windows::process::CommandExt;
+    command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    if filename == "firefox.exe" {
+        command.arg("-new-window");
+    } else if matches!(
+        filename.as_str(),
+        "chrome.exe" | "msedge.exe" | "brave.exe" | "vivaldi.exe" | "opera.exe"
+    ) {
+        command.arg("--new-window");
+    }
+    command.arg(url.as_str());
+    command.spawn().is_ok()
+}
 
-    match window {
-        Ok(window) => {
-            let _ = window.set_focus();
-            Ok(())
-        }
-        Err(_) => app
-            .opener()
-            .open_url(url.as_str(), None::<&str>)
-            .map_err(|_| "The external application window could not be opened.".to_string()),
+#[cfg(target_os = "windows")]
+fn default_browser_executable() -> Option<PathBuf> {
+    let prog_id = registry_string(
+        r"HKCU\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice",
+        Some("ProgId"),
+    )?;
+    let command = registry_string(
+        &format!(r"HKCR\{}\shell\open\command", prog_id.trim()),
+        None,
+    )?;
+    let command = command.trim();
+    let executable = if let Some(rest) = command.strip_prefix('"') {
+        rest.split('"').next()?
+    } else {
+        let end = command.to_ascii_lowercase().find(".exe")? + 4;
+        &command[..end]
+    };
+    let path = PathBuf::from(executable);
+    if path.is_file() {
+        Some(path)
+    } else {
+        None
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn registry_string(key: &str, value_name: Option<&str>) -> Option<String> {
+    let mut command = std::process::Command::new("reg");
+    use std::os::windows::process::CommandExt;
+    command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    command.args(["query", key]);
+    if let Some(name) = value_name {
+        command.args(["/v", name]);
+    } else {
+        command.arg("/ve");
+    }
+    let output = command.output().ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let line = text.lines().find(|line| line.contains("REG_SZ"))?;
+    let (_, value) = line.split_once("REG_SZ")?;
+    let value = value.trim();
+    if value.is_empty() {
+        None
+    } else {
+        Some(value.to_string())
     }
 }
 
@@ -593,29 +603,5 @@ mod tests {
                 "expected allowed: {raw}"
             );
         }
-    }
-
-    #[test]
-    fn external_application_window_labels_are_unique_and_outside_capabilities() {
-        let first = next_external_app_label();
-        let second = next_external_app_label();
-        assert_ne!(first, second);
-        assert!(first.starts_with(EXTERNAL_APP_LABEL_PREFIX));
-        assert!(second.starts_with(EXTERNAL_APP_LABEL_PREFIX));
-        assert_ne!(first, MAIN_LABEL);
-        assert_ne!(first, WORKSPACE_LABEL);
-    }
-
-    #[test]
-    fn capability_configuration_excludes_external_application_windows() {
-        let raw = include_str!("../capabilities/main-window.json");
-        let capability: serde_json::Value =
-            serde_json::from_str(raw).expect("main capability must be valid JSON");
-        let windows = capability["windows"]
-            .as_array()
-            .expect("main capability must list windows");
-        assert_eq!(windows.len(), 1);
-        assert_eq!(windows[0], MAIN_LABEL);
-        assert!(!raw.contains(EXTERNAL_APP_LABEL_PREFIX));
     }
 }
