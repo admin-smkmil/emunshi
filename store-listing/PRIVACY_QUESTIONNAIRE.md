@@ -26,9 +26,9 @@ certification.
   updater only; not used by Microsoft Store-channel builds.
 - Allowlisted ecosystem links open in the user's default browser when chosen.
   User-added external applications from the e-Munshi workspace open in a separate
-  isolated native window with no Tauri desktop permissions; the third-party site's
-  privacy notice applies and its WebView2 cookies/session are stored under the
-  app's profile until cleared or expired.
+  new default-browser window outside the app's WebView2 process/profile, with no
+  Tauri desktop permissions; the third-party site's and browser's privacy notices
+  apply. The app's clear-session action does not clear the browser's own cookies.
 - Windows notifications are rendered locally by the operating system; no
   school-activity notification is sent by a server push.
 

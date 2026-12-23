@@ -95,7 +95,7 @@ try {
     Draw-CenteredText $sidebar.Graphics "IBRAHIM" $fontSideSchool $brushWhite 172 164
     $sidebar.Graphics.DrawLine((New-Object Drawing.Pen($gold, 2)), 42, 201, 122, 201)
     Draw-CenteredText $sidebar.Graphics "e-Munshi Desktop" $fontSideApp $brushGold 209 164
-    Draw-CenteredText $sidebar.Graphics "Version 1.0.2  |  Windows x64" $fontSideSmall $brushPale 235 164
+    Draw-CenteredText $sidebar.Graphics "Version 1.0.3  |  Windows x64" $fontSideSmall $brushPale 235 164
     Draw-CenteredText $sidebar.Graphics "MAJU DAN JAYA" $fontSideMotto $brushGold 282 164
     Save-BrandBitmap $sidebar (Join-Path $out "nsis-sidebar.bmp")
 
@@ -107,7 +107,7 @@ try {
     $fontBannerTitle = New-BrandFont 15 ([Drawing.FontStyle]::Bold)
     $fontBannerSub = New-BrandFont 10 ([Drawing.FontStyle]::Regular)
     Draw-LeftText $banner.Graphics "SMK MUNSHI IBRAHIM" $fontBannerTitle $brushNavy 72 7
-    Draw-LeftText $banner.Graphics "e-Munshi Desktop  |  Version 1.0.2  |  Windows x64" $fontBannerSub $brushSlate 73 32
+    Draw-LeftText $banner.Graphics "e-Munshi Desktop  |  Version 1.0.3  |  Windows x64" $fontBannerSub $brushSlate 73 32
     Save-BrandBitmap $banner (Join-Path $out "wix-banner.bmp")
 
     # WiX MSI welcome/exit dialog graphic (493x312): branded SMKMIL crest panel.
@@ -126,7 +126,7 @@ try {
     Draw-LeftText $dialog.Graphics "SMK MUNSHI IBRAHIM" $fontDialogSchool $brushWhite 230 64
     $dialog.Graphics.DrawLine((New-Object Drawing.Pen($gold, 2)), 230, 98, 458, 98)
     Draw-LeftText $dialog.Graphics "e-Munshi Desktop" $fontDialogApp $brushGold 230 112
-    Draw-LeftText $dialog.Graphics "Version 1.0.2  |  Windows x64" $fontDialogBody $brushPale 232 153
+    Draw-LeftText $dialog.Graphics "Version 1.0.3  |  Windows x64" $fontDialogBody $brushPale 232 153
     Draw-LeftText $dialog.Graphics "Maju dan Jaya" $fontDialogMotto $brushGold 232 183
     Draw-LeftText $dialog.Graphics "GYTech | Digital Services Solutions" $fontDialogFooter $brushPale 232 264
     Save-BrandBitmap $dialog (Join-Path $out "wix-dialog.bmp")

@@ -86,12 +86,15 @@ to the hub (or close the workspace) to see which file was blocked.
 
 ### Clicking a link does nothing
 
-Known ecosystem destinations open in the default browser. Other HTTP(S) external
-applications added in e-Munshi open in a separate e-Munshi Desktop external
-application window (or the default browser if the window cannot be created).
-Identity-host lookalikes, embedded credentials, non-web schemes and unsafe download
-types remain blocked. If a legitimate official link is still blocked, report the
-URL and its purpose so policy can be reviewed for a future release.
+Known ecosystem destinations and other HTTP(S) external applications added in
+e-Munshi open in the default browser; external applications use a new browser
+window (Chrome/Edge/Brave/Vivaldi/Opera `--new-window`, Firefox `-new-window`),
+leaving the e-Munshi workspace on its page. They are no longer embedded in an
+in-app WebView2 window, so no white external-app window or extra WebView2 process
+tree is created. Identity-host lookalikes, embedded credentials, non-web schemes
+and unsafe download types remain blocked. If a legitimate official link is still
+blocked, report the URL and its purpose so policy can be reviewed for a future
+release.
 
 ### The default browser does not open
 

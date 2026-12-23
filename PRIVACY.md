@@ -36,10 +36,10 @@ background crash-reporting upload in this client.
 - **Optional external links and applications:** known school/ecosystem destinations
   open in your default browser only when you choose them; that browser's privacy
   notice applies. User-added external applications open when you choose them in a
-  separate native window loaded from the third-party URL. That provider's privacy
-  notice applies. The external-application window has no Tauri desktop commands but
-  shares this app's WebView2 profile, so its site cookies/session may be retained
-  like browser data; clear local session data removes WebView2 browsing data.
+  new window of your default browser, outside e-Munshi Desktop's WebView2 process
+  and profile. That provider's privacy notice applies. Clearing local session data
+  removes this app's WebView2 data; it does not clear your browser's own cookies
+  or session for the external site.
 - **Optional notifications:** Windows notifications are rendered locally by the
   operating system; no school-activity notification is sent.
 

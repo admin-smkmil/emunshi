@@ -21,7 +21,7 @@
     "DNS, TCP and HTTPS connection diagnostics",
     "Clear offline, service-issue and recovery states",
     "Server-enforced RBAC and application access remain authoritative",
-                    "External applications open in isolated native windows; allowlisted ecosystem links use the default browser; executable-download blocking",
+                    "External applications open in a new default-browser window outside the app WebView2 process; allowlisted ecosystem links use the default browser; executable-download blocking",
     "Settings saved per Windows user, including workspace auto-open and notifications",
     "Single-instance behavior and remembered window state",
     "Local session-data clearing from Settings",
