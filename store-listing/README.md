@@ -2,8 +2,12 @@
 
 **Status:** **e-Munshi Desktop is publicly listed on the Microsoft Store** —
 <https://apps.microsoft.com/detail/9N2LWF9TK7SW> (verified live on 22 December
-2026). The v1.0.1 GitHub Release also preserves the verified unsigned
-Store-ingestion MSIX for Partner Center traceability.
+2026; the public submission is currently v1.0.1). The **v1.0.2 GitHub Release** is
+published with the fix for external applications opening in isolated native
+windows. Partner Center **Submission 2** for v1.0.2 was submitted on
+23 December 2026 and shows **Update in certification** (Pre-processing); the
+English listing “What's new in this version” was updated. Store publication of
+v1.0.2 remains subject to Microsoft certification and rollout.
 
 **Store Product ID:** `9N2LWF9TK7SW`
 
@@ -125,9 +129,11 @@ before the privacy policy and support links are live and reviewed by the owner.
 ## Store listing publication status
 
 The Store listing is live at <https://apps.microsoft.com/detail/9N2LWF9TK7SW>.
-Store submission, certification and Partner Center release operations remain with
-the authorised account holder; this engineering work did not submit or certify the
-listing.
+On 23 December 2026 the authorised Partner Center session was used to upload the
+validated v1.0.2 Store MSIX, update the listing release notes and submit
+Submission 2 for certification. Only Microsoft Store can complete certification
+and publish the update; do not describe v1.0.2 as publicly live until Partner
+Center reports it published.
 
 See [`PRIVACY_QUESTIONNAIRE.md`](PRIVACY_QUESTIONNAIRE.md) and
 [`AGE_RATING_NOTES.md`](AGE_RATING_NOTES.md) for factual preparation notes.
