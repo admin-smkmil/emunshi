@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-window",
-  "description": "Least-privilege capability for the bundled e-Munshi Desktop hub. The remote workspace, external application windows and temporary session-cleaner window are deliberately excluded.",
+  "description": "Least-privilege capability for the bundled e-Munshi Desktop hub. The remote workspace and temporary session-cleaner window are deliberately excluded.",
   "windows": ["main"],
   "permissions": [
     "core:default",

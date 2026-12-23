@@ -15,6 +15,27 @@
     return;
   }
 
+  // The public e-Munshi landing page has a continuously running background
+  // animation ("gh-drift"). On WebView2 it kept the shared GPU process at about
+  // one full CPU core even while the workspace was idle, with high memory use.
+  // The site already supports prefers-reduced-motion; enforce the same static
+  // presentation in the desktop workspace without touching page functionality.
+  const installDesktopReducedMotion = () => {
+    if (document.getElementById("emunshi-desktop-reduced-motion")) {
+      return;
+    }
+    const style = document.createElement("style");
+    style.id = "emunshi-desktop-reduced-motion";
+    style.textContent =
+      "*, *::before, *::after { animation: none !important; scroll-behavior: auto !important; }";
+    (document.head || document.documentElement).appendChild(style);
+  };
+  if (document.documentElement) {
+    installDesktopReducedMotion();
+  } else {
+    document.addEventListener("DOMContentLoaded", installDesktopReducedMotion, { once: true });
+  }
+
   const go = (raw) => {
     try {
       const url = new URL(String(raw), window.location.href);
