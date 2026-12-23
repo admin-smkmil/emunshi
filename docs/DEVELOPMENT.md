@@ -177,9 +177,11 @@ repository script only.
 - **Using a non-allowlisted docs link:** update `policy.rs` and tests first; the UI
   string alone will be rejected by the native command.
 - **External applications vs hub links:** user-added external applications from the
-  e-Munshi workspace open in isolated `external-app-*` native windows (not listed in
-  capabilities); allowlisted hub links still open in the default browser. Do not
-  add external-app labels to a Tauri capability or inject native scripts into them.
+  e-Munshi workspace are handed to a new default-browser window; allowlisted hub
+  links also use the default browser. Do not reintroduce a secondary in-app
+  WebView2 window: live idMe testing left it blank at `about:blank`. Keep the hub's
+  fixed allowlist narrow and keep the workspace reduced-motion guard (it stops the
+  `gh-drift` animation that hogged the WebView2 GPU process).
 - **Forgetting to rebuild `dist/`:** Playwright preview and Tauri embed the built
   frontend. `npm run build:web` (or Tauri's before-build hook) is required.
 - **Assuming Playwright proves native behavior:** it does not; run the real app.

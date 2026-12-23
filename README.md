@@ -114,7 +114,7 @@ The compact 1024 × 720 layout is also captured at
   with optional Windows notifications when an update is available.
 - **Desktop integration** — native menu, remembered window size/position,
   single-instance focus behaviour, allowlisted ecosystem links in the default
-  browser, and user-added external applications in isolated native windows.
+  browser, and user-added external applications in a new default-browser window.
 - **Download guard** — executable/script file types are refused as a
   defence-in-depth measure; ordinary document downloads are handed to WebView2.
 - **Least-privilege security** — no embedded API credentials, no telemetry, no

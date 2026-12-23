@@ -155,7 +155,7 @@ spawn, SQL, cookie-read or evaluation command exposed to JavaScript.
   Tauri command, event, window or plugin permissions.
 - `on_navigation` applies `policy::classify_navigation`. Internal/auth pages stay
   in the workspace; allowlisted ecosystem links open in the default browser; other
-  HTTP(S) external application destinations open in a new isolated native window;
+  HTTP(S) external application destinations open in a new default-browser window;
   everything else is denied. `on_new_window` denies native popup windows and routes
   allowlisted links and external applications through the same native handlers.
 - `on_download` blocks executable/script extensions and emits a notice to the hub;
@@ -164,25 +164,32 @@ spawn, SQL, cookie-read or evaluation command exposed to JavaScript.
   compatibility script only reroutes new-tab/top-level link requests so Rust can
   classify them.
 
-### 3.3.1 External application windows
+### 3.3.1 External application hand-off
 
-- User-added external applications linked from the e-Munshi workspace are opened
-  as `external-app-<sequence>` top-level windows, leaving the workspace on its
-  current page.
-- The label prefix is deliberately not listed in any Tauri capability; external
-  application windows receive no Tauri command, event, updater, notification or
-  filesystem permission. No `workspace_init.js` script is injected into them.
-- Window title is `<host> — e-Munshi Desktop`; initial size 1100 × 800 with a
-  680 × 520 minimum, resizable and centered.
+- User-added external applications linked from the e-Munshi workspace open in a
+  **new default-browser window** (Chrome/Edge/Brave/Vivaldi/Opera
+  `--new-window`, Firefox `-new-window`), leaving the workspace on its current
+  page. This is not an embedded Tauri/WebView2 window: live testing showed a
+  secondary in-app WebView2 remained at `about:blank` for idMe even though the
+  site loaded normally in Chrome.
+- The default browser executable is resolved from the per-user `https`
+  `UserChoice` ProgId and its `shell\open\command`, then spawned directly with
+  the validated URL as an argument (no shell, no `cmd /c`); `reg query` and the
+  browser process use `CREATE_NO_WINDOW`. If resolution/launch fails, the Tauri
+  opener plugin opens the URL in the default browser.
 - Only HTTP(S) URLs with a host and without embedded credentials/userinfo are
-  accepted. Navigation inside the window is limited to the same HTTP(S) shape;
-  non-web schemes are denied. Links that open a new window from an external
-  application create another isolated external-application window.
-- If the native window cannot be created, the validated URL falls back to the
-  system default browser so the application still opens in a separate window.
-- The workspace download extension guard also applies to external-application
-  windows. Hub-launched links still use the narrower fixed allowlist and system
-  browser; `open_external_link` is not widened.
+  accepted. Non-web schemes, lookalike identity hosts and production/auth
+  downgrades remain blocked by `classify_navigation`.
+- External applications run in the browser's sandbox/profile, not in e-Munshi
+  Desktop's WebView2 process; they receive no Tauri capability or init script and
+  do not add a second WebView2 process tree to the app.
+- Hub-launched links still use the narrower fixed allowlist and `open_external_link`
+  is not widened. The workspace download extension guard remains on the workspace
+  WebView2.
+- `workspace_init.js` also injects a static reduced-motion style (stops the
+  landing page's infinite `gh-drift` background animation) after observing the
+  WebView2 GPU process hold ~100–130% of one CPU core; the site's own CSS already
+  supports `prefers-reduced-motion`.
 
 ### 3.4 Session-cleaner view
 
@@ -292,7 +299,7 @@ the current 1.0.0 build is not Authenticode-signed.
 | --- | --- | --- | --- |
 | Hub UI → Rust | Bundled local assets | Browser JavaScript in main WebView | Capability limited to `main`; typed commands; no raw file/shell/URL fetch API |
 | Remote workspace → Native | Rust core | Remote production page and any content it loads | Workspace not in any capability; no IPC access |
-| Workspace navigation | Fixed origin/Auth/allowlist or isolated external-app window | User-clicked links, redirects, popups | Native `classify_navigation`; HTTP(S) external applications open in non-capability `external-app-*` windows; other shapes denied |
+| Workspace navigation | Fixed origin/Auth/allowlist or new default-browser window | User-clicked links, redirects, popups | Native `classify_navigation`; HTTP(S) external applications handed to default browser new window (direct spawn, no shell; opener fallback); other shapes denied |
 | Workspace downloads | Document types | Executable/script content | Extension block list + user browser download path; no auto-execution |
 | Update channel | Embedded Minisign public key | GitHub release network response | Signature verification by Tauri plugin; release secret required; no unsigned fallback |
 | Authentication | e-Munshi server + WebView2 cookie jar | Desktop settings, hub JS | No credential storage or cookie-reading command; existing login flow unchanged |
