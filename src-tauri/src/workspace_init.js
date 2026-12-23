@@ -1,8 +1,9 @@
 // Injected only into the dedicated remote workspace WebView. It grants no
 // native authority: all it does is turn new-tab/blank-target requests into
 // ordinary top-level navigations so the Rust navigation handler can classify
-// them. Internal/Auth stays in the workspace; allowlisted external links open
-// in the system browser; everything else is blocked by Rust.
+// them. Internal/Auth stays in the workspace; allowlisted ecosystem links open
+// in the system browser; other HTTP(S) external applications open in their own
+// isolated window; everything else is blocked by Rust.
 (() => {
   "use strict";
 
@@ -17,7 +18,7 @@
   const go = (raw) => {
     try {
       const url = new URL(String(raw), window.location.href);
-      if (url.protocol === "https:" || url.protocol === "mailto:") {
+      if (url.protocol === "https:" || url.protocol === "http:" || url.protocol === "mailto:") {
         window.location.assign(url.href);
       }
     } catch (_error) {

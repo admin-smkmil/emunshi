@@ -176,8 +176,10 @@ repository script only.
   `get_settings`/`save_settings` round-trip tests should cover it.
 - **Using a non-allowlisted docs link:** update `policy.rs` and tests first; the UI
   string alone will be rejected by the native command.
-- **Adding an unsupported `new_window` behavior:** Rust deliberately denies popups;
-  external links should use the allowlist/default browser, not child Tauri windows.
+- **External applications vs hub links:** user-added external applications from the
+  e-Munshi workspace open in isolated `external-app-*` native windows (not listed in
+  capabilities); allowlisted hub links still open in the default browser. Do not
+  add external-app labels to a Tauri capability or inject native scripts into them.
 - **Forgetting to rebuild `dist/`:** Playwright preview and Tauri embed the built
   frontend. `npm run build:web` (or Tauri's before-build hook) is required.
 - **Assuming Playwright proves native behavior:** it does not; run the real app.

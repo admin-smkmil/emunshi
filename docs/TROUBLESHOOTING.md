@@ -86,10 +86,12 @@ to the hub (or close the workspace) to see which file was blocked.
 
 ### Clicking a link does nothing
 
-The desktop opens only known ecosystem destinations in the default browser.
-Unknown destinations, HTTP links and lookalike hosts are intentionally blocked. If
-a legitimate official link is missing, report the URL and its purpose so the
-allowlist can be reviewed for a future release.
+Known ecosystem destinations open in the default browser. Other HTTP(S) external
+applications added in e-Munshi open in a separate e-Munshi Desktop external
+application window (or the default browser if the window cannot be created).
+Identity-host lookalikes, embedded credentials, non-web schemes and unsafe download
+types remain blocked. If a legitimate official link is still blocked, report the
+URL and its purpose so policy can be reviewed for a future release.
 
 ### The default browser does not open
 

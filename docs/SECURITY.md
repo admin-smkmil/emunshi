@@ -51,19 +51,41 @@ frontend setting for the origin, no environment override and no proxy option.
   `emunshi.great-site.net`.
 - **Auth:** HTTPS, default port, no userinfo, host `accounts.google.com`, for the
   existing optional DELIMa/Google OIDC redirect flow.
-- **External:** only known ecosystem destinations/path prefixes, or exact
-  `mailto:admin.smkmil@gmail.com`. The navigation is cancelled and the URL is
-  passed to the default browser.
-- **Blocked:** everything else, including HTTP, unknown HTTPS hosts, lookalike
-  domains, embedded credentials, non-default ports, `file:`, `javascript:`,
-  `data:`, `blob:`, custom schemes and other mailto addresses.
+- **External:** known allowlisted ecosystem destinations/path prefixes on HTTPS
+  default port, or exact `mailto:admin.smkmil@gmail.com`. The workspace navigation
+  is cancelled and the URL is passed to the default browser.
+- **External application:** any other well-formed HTTP(S) URL with a host and no
+  embedded credentials. The workspace navigation is cancelled and the URL opens in
+  a new isolated `external-app-<sequence>` native window. This is what allows
+  external applications added in e-Munshi to open in their own window.
+- **Blocked:** non-web schemes, HTTP/HTTPS downgrades or non-default-port requests
+  targeting the production or auth identity hosts, lookalike identity-host
+  prefixes, embedded credentials, `file:`, `javascript:`, `data:`, `blob:`, custom
+  schemes and other mailto addresses.
 
-`on_new_window` denies all popup windows and opens only allowlisted external URLs in
-the default browser. `window.open` and blank-target links are rerouted into normal
-top-level navigation so the same native handler classifies them.
+`on_new_window` denies native popup windows; allowlisted external links open in the
+default browser, and external application URLs open in isolated native windows.
+`window.open` and blank-target links are rerouted into normal top-level navigation
+so the same native handler classifies them.
+
+### External application windows
+
+External application windows use a unique `external-app-<sequence>` label that is
+not included in any Tauri capability. They receive no Tauri command, event,
+updater, notification or filesystem permission, and no initialization script is
+injected. Window title is `<host> — e-Munshi Desktop`; default size 1100 × 800
+(minimum 680 × 520), resizable and centered. Navigation inside the window is limited
+to HTTP(S) with a host and no embedded credentials; popups opened by the external
+application become further isolated external-application windows. If the native
+window cannot be created, the validated URL falls back to the system browser. The
+workspace download extension guard also applies to these windows. Unknown non-web
+links are not handed to the operating system.
 
 `open_external_link` from the hub uses `validate_external_url`, which requires the
-same allowlist. It does not accept arbitrary HTTPS URLs even from the trusted hub.
+same fixed allowlist. It does not accept arbitrary HTTPS URLs even from the trusted
+hub. The wider HTTP(S) external-application rule applies only to navigation
+requests initiated inside the trusted e-Munshi workspace, and never grants Tauri
+capabilities to the destination.
 
 ### External allowlist families
 

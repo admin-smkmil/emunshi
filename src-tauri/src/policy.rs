@@ -17,6 +17,9 @@ pub enum NavigationDecision {
     Internal,
     Auth,
     External,
+    /// A user-added external application hosted outside the e-Munshi origin.
+    /// Callers open it in an isolated native window with no Tauri capabilities.
+    ExternalApp,
     Blocked,
 }
 
@@ -57,32 +60,79 @@ pub fn is_allowed_external_url(url: &Url) -> bool {
     }
 }
 
+/// Whether a URL may be opened as an external application in its own isolated
+/// webview window. External applications are configured in the e-Munshi web
+/// application and may live on any HTTP(S) host, so this is deliberately wider
+/// than the hub's fixed browser allowlist. The window has no Tauri capabilities
+/// and no initialization scripts; non-web schemes and embedded credentials are
+/// still rejected.
+pub fn is_external_application_url(url: &Url) -> bool {
+    if !matches!(url.scheme(), "http" | "https") {
+        return false;
+    }
+    if is_public_suffix_or_empty_host(url) || !url.username().is_empty() || url.password().is_some()
+    {
+        return false;
+    }
+    url.host_str()
+        .map(|host| !host.is_empty() && !host.ends_with('.'))
+        .unwrap_or(false)
+}
+
+fn is_lookalike_identity_host(host: &str) -> bool {
+    let host = host.to_ascii_lowercase();
+    if host.starts_with(&format!("{PRODUCTION_HOST}.")) {
+        return true;
+    }
+    AUTH_HOSTS
+        .iter()
+        .any(|auth_host| host.starts_with(&format!("{auth_host}.")))
+}
+
 /// Classify a top-level navigation or link request inside the workspace
 /// WebView. `Internal` pages stay in the restricted window; `Auth` pages are
 /// allowed for the existing optional DELIMa/Google OIDC flow; `External` links
-/// are handed to the system browser by the caller; everything else is denied.
+/// are handed to the system browser by the caller; other HTTP(S) destinations
+/// become isolated `ExternalApp` windows so user-added external applications
+/// open in a separate window. Non-web schemes, credentials and identity-host
+/// lookalikes remain denied.
 pub fn classify_navigation(url: &Url) -> NavigationDecision {
     if !url.username().is_empty() || url.password().is_some() {
         return NavigationDecision::Blocked;
     }
-    if url.scheme() == "https" && url.port().is_none() {
-        if is_public_suffix_or_empty_host(url) {
-            return NavigationDecision::Blocked;
-        }
-        let host = url.host_str().unwrap_or_default();
-        if host == PRODUCTION_HOST {
-            return NavigationDecision::Internal;
-        }
-        if AUTH_HOSTS.contains(&host) {
-            return NavigationDecision::Auth;
-        }
-        if is_allowed_external_url(url) {
-            return NavigationDecision::External;
-        }
+    if url.scheme() == "mailto" {
+        return if is_allowed_external_url(url) {
+            NavigationDecision::External
+        } else {
+            NavigationDecision::Blocked
+        };
+    }
+    if !matches!(url.scheme(), "http" | "https") || is_public_suffix_or_empty_host(url) {
         return NavigationDecision::Blocked;
     }
-    if url.scheme() == "mailto" && is_allowed_external_url(url) {
+    let host = url.host_str().unwrap_or_default();
+    if host == PRODUCTION_HOST {
+        return if url.scheme() == "https" && url.port().is_none() {
+            NavigationDecision::Internal
+        } else {
+            NavigationDecision::Blocked
+        };
+    }
+    if AUTH_HOSTS.contains(&host) {
+        return if url.scheme() == "https" && url.port().is_none() {
+            NavigationDecision::Auth
+        } else {
+            NavigationDecision::Blocked
+        };
+    }
+    if is_lookalike_identity_host(host) {
+        return NavigationDecision::Blocked;
+    }
+    if url.scheme() == "https" && url.port().is_none() && is_allowed_external_url(url) {
         return NavigationDecision::External;
+    }
+    if is_external_application_url(url) {
+        return NavigationDecision::ExternalApp;
     }
     NavigationDecision::Blocked
 }
@@ -138,12 +188,14 @@ mod tests {
             "http://emunshi.great-site.net/",
             "https://emunshi.great-site.net.evil.example/",
             "https://emunshi.great-site.net@evil.example/",
-            "https://evil.example/?next=https://emunshi.great-site.net",
             "https://emunshi.great-site.net:8443/",
             "javascript:alert(1)",
             "file:///C:/Windows/win.ini",
             "data:text/html,<script>alert(1)</script>",
             "emunshi://open",
+            "http://accounts.google.com/o/oauth2/v2/auth",
+            "https://accounts.google.com.evil.example/",
+            "mailto:someone@example.com",
         ] {
             assert_eq!(
                 classify_navigation(&url(raw)),
@@ -185,18 +237,49 @@ mod tests {
     }
 
     #[test]
-    fn unrelated_https_destinations_are_blocked() {
+    fn external_application_destinations_open_in_separate_windows() {
         for raw in [
             "https://example.com/",
+            "http://example.com/",
+            "https://evil.example/?next=https://emunshi.great-site.net",
             "https://github.com/someone-else/project",
             "https://www.google.com/account",
-            "https://emunshi.great-site.net.evil.example/",
-            "mailto:someone@example.com",
+            "https://docs.google.com/forms/d/e/example/viewform",
+            "https://www.canva.com/design/example/view",
+            "https://school-app.example.edu:8443/portal",
         ] {
             assert_eq!(
                 classify_navigation(&url(raw)),
-                NavigationDecision::Blocked,
-                "expected blocked: {raw}"
+                NavigationDecision::ExternalApp,
+                "expected external application window: {raw}"
+            );
+        }
+    }
+
+    #[test]
+    fn external_application_url_shape_accepts_web_urls_and_rejects_other_shapes() {
+        for raw in [
+            "https://example.com/",
+            "http://example.com/path?x=1",
+            "https://school-app.example.edu:8443/portal",
+        ] {
+            assert!(
+                is_external_application_url(&url(raw)),
+                "expected external application URL: {raw}"
+            );
+        }
+        for raw in [
+            "https://user:pass@example.com/",
+            "https://example.com./",
+            "mailto:someone@example.com",
+            "javascript:alert(1)",
+            "file:///C:/Windows/win.ini",
+            "data:text/html,<script>alert(1)</script>",
+            "emunshi://open",
+        ] {
+            assert!(
+                !is_external_application_url(&url(raw)),
+                "expected rejected external application URL: {raw}"
             );
         }
     }
