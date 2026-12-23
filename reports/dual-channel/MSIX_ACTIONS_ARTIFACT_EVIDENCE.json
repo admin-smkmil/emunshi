@@ -2,30 +2,30 @@
     "schemaVersion":  1,
     "workflow":  "Microsoft Store MSIX Package",
     "workflowFile":  ".github/workflows/store-package.yml",
-    "workflowRunId":  51255243180,
-    "workflowRunUrl":  "https://github.com/admin-smkmil/emunshi/actions/runs/51255243180",
+    "workflowRunId":  51278717710,
+    "workflowRunUrl":  "https://github.com/admin-smkmil/emunshi/actions/runs/51278717710",
     "event":  "workflow_dispatch",
-    "ref":  "release/v1.0.2",
-    "headSha":  "c8bb3743eea44000433940d7a3865b21a83a7daf",
+    "ref":  "release/v1.0.3",
+    "headSha":  "1db6ccb31538585ecfc291cfe716840c09172bf7",
     "conclusion":  "success",
-    "runCreatedAt":  "2026-12-23T05:20:23Z",
-    "runUpdatedAt":  "2026-12-23T05:31:44Z",
+    "runCreatedAt":  "2026-12-23T07:43:02Z",
+    "runUpdatedAt":  "2026-12-23T07:46:56Z",
     "artifact":  {
-                     "id":  17630986377,
+                     "id":  17639597165,
                      "name":  "store-msix",
-                     "sizeInBytes":  2882492,
-                     "digest":  "sha256:7b64f1612dcf05e8dfb58a915caa735abf1385c6b5826ad213d10bbf774525a6",
-                     "downloadedZipSha256":  "7b64f1612dcf05e8dfb58a915caa735abf1385c6b5826ad213d10bbf774525a6",
+                     "sizeInBytes":  2909888,
+                     "digest":  "sha256:901d9c0eb795e6ff14bafdc9a58956d4c0357f1f187b3aa6250e77cf7989f912",
+                     "downloadedZipSha256":  "901d9c0eb795e6ff14bafdc9a58956d4c0357f1f187b3aa6250e77cf7989f912",
                      "digestMatches":  true,
-                     "createdAt":  "2026-12-23T05:31:38Z",
+                     "createdAt":  "2026-12-23T07:46:49Z",
                      "expired":  false
                  },
     "package":  {
-                    "fileName":  "e-Munshi-Desktop-1.0.2-windows-x64-store-unsigned.msix",
-                    "sizeInBytes":  2883476,
-                    "sha256":  "12090f8a4fee300d0b728cf64e79c87e86d55b41bbabc86246c21cafbf3d9168",
-                    "applicationVersion":  "1.0.2",
-                    "msixVersion":  "1.0.2.0",
+                    "fileName":  "e-Munshi-Desktop-1.0.3-windows-x64-store-unsigned.msix",
+                    "sizeInBytes":  2911005,
+                    "sha256":  "05e9df09312cccce0ec9c99c09473574ac28fcc3cbb963177811020f786f1269",
+                    "applicationVersion":  "1.0.3",
+                    "msixVersion":  "1.0.3.0",
                     "architecture":  "x64",
                     "packageIdentityName":  "GYTechDigitalServicesSolu.e-MunshiDesktop",
                     "identityPublisher":  "CN=D2C9AE3F-0891-4B86-8DAB-2B57B876A9A9",
@@ -53,24 +53,24 @@
                    },
     "artifactFiles":  [
                           {
-                              "name":  "e-Munshi-Desktop-1.0.2-windows-x64-store-unsigned.msix",
-                              "sizeInBytes":  2883476,
-                              "sha256":  "12090f8a4fee300d0b728cf64e79c87e86d55b41bbabc86246c21cafbf3d9168"
+                              "name":  "e-Munshi-Desktop-1.0.3-windows-x64-store-unsigned.msix",
+                              "sizeInBytes":  2911005,
+                              "sha256":  "05e9df09312cccce0ec9c99c09473574ac28fcc3cbb963177811020f786f1269"
                           },
                           {
                               "name":  "msix-validation.json",
                               "sizeInBytes":  818,
-                              "sha256":  "39de0e848e46a64562874a071af8339ce7c4f7453eab06995e6fce92445376c1"
+                              "sha256":  "eb67903d5f262515cad2d2b73e0a643feaf9e0e4988cc58fc858caa665c026eb"
                           },
                           {
                               "name":  "SHA256SUMS.txt",
                               "sizeInBytes":  293,
-                              "sha256":  "e42b0fc77fda06891d381c531a7b537322105bbcadc38e6341e8531e35ab2512"
+                              "sha256":  "edd88cac3d22e5843511dc170d388d393e437c7877c071f9cbdc84f5a791076d"
                           },
                           {
                               "name":  "store-package.json",
                               "sizeInBytes":  1122,
-                              "sha256":  "8fc3cf62c81a5636dd9a151176c1645742a1f57daf01848d81a0b6bc6ca3e1e1"
+                              "sha256":  "c388aa260a8e2b1cade28a4f694fb3478666f04800f9db9e1264b82a2a12ef20"
                           }
                       ],
     "submission":  {
