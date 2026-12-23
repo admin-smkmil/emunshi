@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Existing authorised release tag (e.g. v1.0.2); leave empty to build the current commit as an unsigned candidate"
+        description: "Existing authorised release tag (e.g. v1.0.3); leave empty to build the current commit as an unsigned candidate"
         required: false
         type: string
       publish_release:
@@ -48,7 +48,7 @@ jobs:
           $tag = if ($env:RELEASE_TAG) { $env:RELEASE_TAG.Trim() } else { "" }
           if ($tag) {
             if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$') {
-              throw "Invalid release_tag '$tag'. Expected an existing v-prefixed release tag such as v1.0.2."
+              throw "Invalid release_tag '$tag'. Expected an existing v-prefixed release tag such as v1.0.3."
             }
             "checkout_ref=$tag" >> $env:GITHUB_OUTPUT
           } else {
@@ -183,7 +183,7 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $tag = if ($env:RELEASE_TAG) { $env:RELEASE_TAG.Trim() } else { "" }
-          if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw "publish_release=true requires an existing release_tag such as v1.0.2." }
+          if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw "publish_release=true requires an existing release_tag such as v1.0.3." }
 
       - uses: actions/checkout@v4
         with:
