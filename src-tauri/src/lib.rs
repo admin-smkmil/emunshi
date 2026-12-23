@@ -108,6 +108,12 @@ fn external_application_window_count(app: &AppHandle) -> usize {
         .count()
 }
 
+fn allow_external_application_navigation(url: &Url) -> bool {
+    // WebView2 may dispatch an about:blank navigation while attaching the new
+    // controller before its initial HTTP(S) URL commits.
+    url.as_str() == "about:blank" || is_external_application_url(url)
+}
+
 /// Queue external-application window creation for a later main-thread turn.
 ///
 /// This MUST NOT call `open_external_application` directly from a WebView2
@@ -163,7 +169,7 @@ fn open_external_application(app: &AppHandle, url: &Url) -> Result<(), String> {
     .min_inner_size(680.0, 520.0)
     .resizable(true)
     .center()
-    .on_navigation(is_external_application_url)
+    .on_navigation(allow_external_application_navigation)
     .on_new_window(move |candidate, _features| {
         if is_external_application_url(&candidate) {
             schedule_external_application(&popup_app, &candidate);
