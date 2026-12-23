@@ -109,9 +109,11 @@ fn external_application_window_count(app: &AppHandle) -> usize {
 }
 
 fn allow_external_application_navigation(url: &Url) -> bool {
-    // WebView2 may dispatch an about:blank navigation while attaching the new
-    // controller before its initial HTTP(S) URL commits.
-    url.as_str() == "about:blank" || is_external_application_url(url)
+    // WebView2 may dispatch internal document navigations (about:, blob:,
+    // data:) while attaching or while running an embedded auth/captcha frame.
+    // These schemes are still isolated inside the capability-free external-app
+    // window; file:/javascript:/custom OS schemes remain denied.
+    is_external_application_url(url) || matches!(url.scheme(), "about" | "blob" | "data")
 }
 
 /// Queue external-application window creation for a later main-thread turn.
