@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "version": "1.0.2",
-  "releaseTitle": "e-Munshi Desktop v1.0.2",
+  "version": "1.0.3",
+  "releaseTitle": "e-Munshi Desktop v1.0.3",
   "architecture": "x64",
   "assets": {
-    "nsis": "e-Munshi-Desktop-Setup-v1.0.2.exe",
-    "portable": "e-Munshi-Desktop-Portable-v1.0.2.zip",
-    "msi": "e-Munshi-Desktop-x64-v1.0.2.msi",
-    "storeMsix": "e-Munshi-Desktop-Store-v1.0.2.msix",
+    "nsis": "e-Munshi-Desktop-Setup-v1.0.3.exe",
+    "portable": "e-Munshi-Desktop-Portable-v1.0.3.zip",
+    "msi": "e-Munshi-Desktop-x64-v1.0.3.msi",
+    "storeMsix": "e-Munshi-Desktop-Store-v1.0.3.msix",
     "checksums": "SHA256SUMS.txt",
     "manifest": "release-manifest.json",
     "releaseNotes": "RELEASE_NOTES.md"

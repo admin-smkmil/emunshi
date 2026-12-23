@@ -8,6 +8,37 @@ principles. Release tags use the `vMAJOR.MINOR.PATCH` form.
 
 No unreleased changes are recorded yet.
 
+## [1.0.3] - 2026-12-23
+
+### Fixed
+
+- **External applications added in e-Munshi now open reliably in a new
+  default-browser window.** Live testing showed the former in-app secondary
+  WebView2 window stayed blank for idMe (about:blank, stalled response) and
+  added another WebView2 process tree. External applications are now handed to
+  the user's default browser in a new window (`--new-window` / `-new-window`
+  where supported; opener fallback), so they display normally without being
+  embedded in the e-Munshi Desktop process.
+- **Reduced idle GPU/CPU and memory use in the workspace.** The e-Munshi public
+  landing page's continuous `gh-drift` background animation kept the WebView2
+  GPU process at about one full CPU core. The desktop workspace now injects a
+  static reduced-motion style (matching the site's own prefers-reduced-motion
+  intent) from `workspace_init.js`; measured GPU CPU fell from about 100–130% of
+  one core to low single digits after the page settled.
+
+### Changed
+
+- Removed the secondary in-app external-application WebView2 window and its
+  `external-app-*` labels/capability references. Only the hub capability,
+  workspace auth flow and fixed ecosystem-link allowlist remain.
+- Workspace still stays on the e-Munshi page when an external application is
+  opened; known allowlisted ecosystem links still use the default browser and
+  support `mailto:` remains unchanged.
+- Documentation, release notes and Store listing text updated for the
+  default-browser external-application behavior and reduced-motion guard.
+- Application, Tauri/MSI, release configuration, installer branding and Store
+  package metadata advanced to **1.0.3**.
+
 ## [1.0.2] - 2026-12-23
 
 ### Fixed
