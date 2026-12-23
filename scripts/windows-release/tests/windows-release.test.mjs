@@ -16,15 +16,15 @@ const tauri = readJson("src-tauri/tauri.conf.json");
 const identity = readJson("packaging/msix/store-identity.json");
 const validation = readJson("reports/dual-channel/MSIX_ACTIONS_ARTIFACT_VALIDATION.json");
 
-test("multi-format release config names the exact four package assets for v1.0.1", () => {
+test("multi-format release config names the exact four package assets for v1.0.2", () => {
   assert.equal(config.version, pkg.version);
-  assert.equal(config.version, "1.0.1");
+  assert.equal(config.version, "1.0.2");
   assert.equal(config.architecture, "x64");
   assert.deepEqual(config.assets, {
-    nsis: "e-Munshi-Desktop-Setup-v1.0.1.exe",
-    portable: "e-Munshi-Desktop-Portable-v1.0.1.zip",
-    msi: "e-Munshi-Desktop-x64-v1.0.1.msi",
-    storeMsix: "e-Munshi-Desktop-Store-v1.0.1.msix",
+    nsis: "e-Munshi-Desktop-Setup-v1.0.2.exe",
+    portable: "e-Munshi-Desktop-Portable-v1.0.2.zip",
+    msi: "e-Munshi-Desktop-x64-v1.0.2.msi",
+    storeMsix: "e-Munshi-Desktop-Store-v1.0.2.msix",
     checksums: "SHA256SUMS.txt",
     manifest: "release-manifest.json",
     releaseNotes: "RELEASE_NOTES.md",
@@ -57,10 +57,10 @@ test("Tauri direct build configuration enables NSIS and WiX MSI without Store-ch
   assert.ok(Array.isArray(tauri.bundle.targets));
   assert.ok(tauri.bundle.targets.includes("nsis"));
   assert.ok(tauri.bundle.targets.includes("msi"));
-  assert.equal(tauri.bundle.windows.wix.version, "1.0.1.0");
+  assert.equal(tauri.bundle.windows.wix.version, "1.0.2.0");
   assert.equal(tauri.bundle.windows.wix.upgradeCode.toLowerCase(), "d5ef2fd2-80a6-54f8-96c3-075d91cbd424");
   assert.equal(tauri.bundle.publisher, "GYTech | Digital Services Solutions");
-  assert.equal(tauri.version, "1.0.1");
+  assert.equal(tauri.version, "1.0.2");
   const directConfig = readJson("packaging/windows-release/tauri.direct-release.json");
   assert.equal(directConfig.bundle.createUpdaterArtifacts, false);
   assert.equal(directConfig.bundle.targets, undefined);
@@ -95,7 +95,7 @@ test("NSIS installer and WiX MSI UI use SMKMIL crest branding (installer EXE ico
 });
 
 test("release notes and portable instructions name every asset and disclose unsigned direct packages and Store status", () => {
-  const notes = readText("docs/releases/v1.0.1.md");
+  const notes = readText(`docs/releases/v${pkg.version}.md`);
   for (const asset of [config.assets.nsis, config.assets.portable, config.assets.msi, config.assets.storeMsix]) {
     assert.ok(notes.includes(asset), `release notes missing ${asset}`);
   }

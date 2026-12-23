@@ -6,12 +6,34 @@ principles. Release tags use the `vMAJOR.MINOR.PATCH` form.
 
 ## [Unreleased]
 
+No unreleased changes are recorded yet.
+
+## [1.0.2] - 2026-12-23
+
+### Fixed
+
+- **External applications added in e-Munshi now open in a separate native
+  window.** The workspace policy now treats other HTTP(S) external application
+  URLs as `ExternalApp` instead of `Blocked`; each opens in an isolated
+  `external-app-<sequence>` window while the e-Munshi workspace stays on its
+  current page.
+- External-application windows have no Tauri capability, no initialization script
+  and HTTP(S)-only navigation. Popups from an external application become further
+  isolated external-application windows; if native window creation fails, the
+  validated URL falls back to the default browser.
+- Known allowlisted ecosystem links still open in the default browser and the
+  support `mailto:` address still uses the system mail handler. Non-web schemes,
+  embedded credentials, lookalike identity hosts and production/auth downgrades
+  remain blocked.
+
 ### Changed
 
-- README now displays the official Microsoft Store badge and live listing link
+- README displays the official Microsoft Store badge and live listing link
   for e-Munshi Desktop: <https://apps.microsoft.com/detail/9N2LWF9TK7SW>.
-- Release documentation records the live public Store listing (verified
-  22 December 2026) alongside the preserved v1.0.1 Store MSIX asset.
+- Documentation records the live public Store listing (verified
+  22 December 2026) and the new external-application window behavior.
+- Application, Tauri/MSI, release configuration, installer branding and Store
+  package metadata advanced to **1.0.2**.
 
 ## [1.0.1] - 2026-12-21
 

@@ -58,7 +58,7 @@ test("Store MSIX identity gate uses the authoritative Partner Center identity an
     });
     assert.notEqual(result.status, 0);
     assert.match(combined(result), /does not match the authoritative Partner Center identity/);
-    assert.equal(fs.existsSync(path.join(dir, "e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix")), false);
+    assert.equal(fs.existsSync(path.join(dir, "e-Munshi-Desktop-1.0.2-windows-x64-store-unsigned.msix")), false);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -72,7 +72,7 @@ test("Store MSIX build refuses to package the direct-updater channel", { skip: !
     assert.notEqual(result.status, 0);
     assert.match(combined(result), /requires the store-channel binary/);
     assert.match(combined(result), /--features store-channel/);
-    assert.equal(fs.existsSync(path.join(dir, "e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix")), false);
+    assert.equal(fs.existsSync(path.join(dir, "e-Munshi-Desktop-1.0.2-windows-x64-store-unsigned.msix")), false);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -86,13 +86,13 @@ test("Store MSIX build produces a validated unsigned x64 package with consistent
     assert.equal(result.status, 0, combined(result));
     assert.match(combined(result), /Microsoft Store MSIX package built and validated/);
 
-    const msixName = "e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix";
+    const msixName = "e-Munshi-Desktop-1.0.2-windows-x64-store-unsigned.msix";
     const msixPath = path.join(dir, msixName);
     assert.ok(fs.existsSync(msixPath));
     const validation = JSON.parse(fs.readFileSync(path.join(dir, "msix-validation.json"), "utf8"));
     assert.equal(validation.validation, "passed");
-    assert.equal(validation.applicationVersion, "1.0.1");
-    assert.equal(validation.msixVersion, "1.0.1.0");
+    assert.equal(validation.applicationVersion, "1.0.2");
+    assert.equal(validation.msixVersion, "1.0.2.0");
     assert.equal(validation.architecture, "x64");
     assert.equal(validation.packageIdentityName, officialIdentity);
     assert.equal(validation.identityPublisher, officialPublisher);
@@ -133,14 +133,14 @@ test("Store MSIX validator rejects identity mismatch and package tampering", { s
   try {
     const result = powershell(buildScript, ["-OutputDir", dir, "-BinaryPath", binary, "-StoreChannelBinary"]);
     assert.equal(result.status, 0, combined(result));
-    const msixPath = path.join(dir, "e-Munshi-Desktop-1.0.1-windows-x64-store-unsigned.msix");
+    const msixPath = path.join(dir, "e-Munshi-Desktop-1.0.2-windows-x64-store-unsigned.msix");
     const validationArgs = (msix, identity) => [
       "-MsixPath", msix,
       "-ExpectedIdentityName", identity,
       "-ExpectedPublisher", officialPublisher,
       "-ExpectedPublisherDisplayName", officialDisplayName,
-      "-ExpectedVersion", "1.0.1.0",
-      "-ExpectedAppVersion", "1.0.1",
+      "-ExpectedVersion", "1.0.2.0",
+      "-ExpectedAppVersion", "1.0.2",
     ];
 
     let negative = powershell(validateScript, validationArgs(msixPath, "Wrong.Identity.Name"));

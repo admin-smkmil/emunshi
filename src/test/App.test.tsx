@@ -46,7 +46,7 @@ vi.mock("../lib/updater", () => updaterMocks);
 vi.mock("../lib/notifications", () => notificationMocks);
 
 const info: DesktopInfo = {
-  appVersion: "1.0.1",
+  appVersion: "1.0.2",
   tauriVersion: "2.13.1",
   os: "Windows",
   arch: "x64",
@@ -114,7 +114,7 @@ const diagnosticReport: DiagnosticReport = {
 const updateFixture = {
   rid: 7,
   available: true,
-  currentVersion: "1.0.1",
+  currentVersion: "1.0.2",
   version: "1.1.0",
   date: "2026-12-19T10:00:00.000Z",
   body: "Security and reliability improvements.",

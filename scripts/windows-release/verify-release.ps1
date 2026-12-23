@@ -244,7 +244,7 @@ try {
     Add-Check "MSI opened as a Windows Installer database" ($null -eq $msiOpenError) $(if($msiOpenError){$msiOpenError}else{"ProductName=$($msiProps['ProductName']); ProductVersion=$($msiProps['ProductVersion'])"})
     if ($null -eq $msiOpenError) {
         Add-Check "MSI ProductName is e-Munshi Desktop" ($msiProps['ProductName'] -eq "e-Munshi Desktop") ([string]$msiProps['ProductName'])
-        Add-Check "MSI ProductVersion matches 1.0.1.0" ($msiProps['ProductVersion'] -eq "1.0.1.0") ([string]$msiProps['ProductVersion'])
+        Add-Check "MSI ProductVersion matches 1.0.2.0" ($msiProps['ProductVersion'] -eq "1.0.2.0") ([string]$msiProps['ProductVersion'])
         Add-Check "MSI Manufacturer matches publisher display name" ($msiProps['Manufacturer'] -eq "GYTech | Digital Services Solutions") ([string]$msiProps['Manufacturer'])
         Add-Check "MSI ProductCode is a GUID" ([string]$msiProps['ProductCode'] -match '^\{[0-9A-Fa-f-]{36}\}$') ([string]$msiProps['ProductCode'])
         $expectedUpgrade = Normalize-Guid ([string](Get-Content -LiteralPath (Join-Path $root 'src-tauri\tauri.conf.json') -Raw | ConvertFrom-Json).bundle.windows.wix.upgradeCode)
