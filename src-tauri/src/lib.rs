@@ -22,6 +22,7 @@ use policy::{
 const MAIN_LABEL: &str = "main";
 const WORKSPACE_LABEL: &str = "workspace";
 const EXTERNAL_APP_LABEL_PREFIX: &str = "external-app-";
+const MAX_EXTERNAL_APPLICATION_WINDOWS: usize = 8;
 static EXTERNAL_APP_WINDOW_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 
 const INSTALLATION_GUIDE: &str =
@@ -100,16 +101,53 @@ fn next_external_app_label() -> String {
     )
 }
 
+fn external_application_window_count(app: &AppHandle) -> usize {
+    app.webview_windows()
+        .keys()
+        .filter(|label| label.starts_with(EXTERNAL_APP_LABEL_PREFIX))
+        .count()
+}
+
+/// Queue external-application window creation for a later main-thread turn.
+///
+/// This MUST NOT call `open_external_application` directly from a WebView2
+/// navigation/new-window callback. Creating another WebView2 controller while
+/// the first WebView2 is still dispatching that callback re-enters WebView2,
+/// leaving the new window blank and its renderer/GPU process spinning. Posting
+/// the work through Tauri's event loop lets the navigation callback return
+/// first, then creates the window safely on the UI thread.
+fn schedule_external_application(app: &AppHandle, url: &Url) {
+    let task_app = app.clone();
+    let task_url = url.clone();
+    if app
+        .run_on_main_thread(move || {
+            let _ = open_external_application(&task_app, &task_url);
+        })
+        .is_err()
+    {
+        let _ = app.opener().open_url(url.as_str(), None::<&str>);
+    }
+}
+
 /// Open a user-added external application in its own top-level window.
 ///
 /// The window label is deliberately not included in any Tauri capability, so
 /// the external application has no IPC commands, updater, notification or
 /// filesystem authority. Navigation inside the window is limited to HTTP(S).
+/// Callers must reach this through `schedule_external_application`, never
+/// directly inside a WebView2 callback. A bounded number of windows prevents
+/// a page from repeatedly opening windows until memory is exhausted.
 /// If the native window cannot be created, fall back to the system browser so
 /// the user's external application still opens in a separate window.
 fn open_external_application(app: &AppHandle, url: &Url) -> Result<(), String> {
     if !is_external_application_url(url) {
         return Err("This external application address is not a valid HTTP(S) URL.".to_string());
+    }
+    if external_application_window_count(app) >= MAX_EXTERNAL_APPLICATION_WINDOWS {
+        return Err(
+            "The external application window limit was reached. Close an external application window and try again."
+                .to_string(),
+        );
     }
 
     let host = url.host_str().unwrap_or("External application");
@@ -128,7 +166,7 @@ fn open_external_application(app: &AppHandle, url: &Url) -> Result<(), String> {
     .on_navigation(is_external_application_url)
     .on_new_window(move |candidate, _features| {
         if is_external_application_url(&candidate) {
-            let _ = open_external_application(&popup_app, &candidate);
+            schedule_external_application(&popup_app, &candidate);
         }
         NewWindowResponse::Deny
     })
@@ -236,7 +274,7 @@ async fn open_workspace(app: AppHandle) -> Result<(), String> {
             false
         }
         NavigationDecision::ExternalApp => {
-            let _ = open_external_application(&navigation_app, url);
+            schedule_external_application(&navigation_app, url);
             false
         }
         NavigationDecision::Blocked => false,
@@ -247,7 +285,7 @@ async fn open_workspace(app: AppHandle) -> Result<(), String> {
                 let _ = open_in_browser(&new_window_app, &url);
             }
             NavigationDecision::ExternalApp => {
-                let _ = open_external_application(&new_window_app, &url);
+                schedule_external_application(&new_window_app, &url);
             }
             NavigationDecision::Internal
             | NavigationDecision::Auth
@@ -571,5 +609,11 @@ mod tests {
         assert_eq!(windows.len(), 1);
         assert_eq!(windows[0], MAIN_LABEL);
         assert!(!raw.contains(EXTERNAL_APP_LABEL_PREFIX));
+    }
+
+    #[test]
+    fn external_application_window_limit_is_small_and_nonzero() {
+        assert!(MAX_EXTERNAL_APPLICATION_WINDOWS >= 2);
+        assert!(MAX_EXTERNAL_APPLICATION_WINDOWS <= 8);
     }
 }
