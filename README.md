@@ -27,14 +27,18 @@
   <a href="https://apps.microsoft.com/detail/9N2LWF9TK7SW">e-Munshi Desktop on Microsoft Store</a>
 </p>
 
-> **Release status — 21 December 2026:** **e-Munshi Desktop v1.0.1** is the latest
-> published GitHub Release: [v1.0.1 Release notes](https://github.com/admin-smkmil/emunshi/releases/tag/v1.0.1).
+> **Release status — 23 December 2026:** **e-Munshi Desktop v1.0.2** is the latest
+> published GitHub Release: [v1.0.2 Release notes](https://github.com/admin-smkmil/emunshi/releases/tag/v1.0.2).
 >
-> - **GitHub Releases history:** published releases begin at **v1.0.1**. The
->   historical `v1.0.0` tag remains unchanged at `6164b2e…` and has **no GitHub
->   Release**; v1.0.0 and older are not published releases.
-> - **Assets:** NSIS Setup EXE, Portable ZIP, x64 MSI, preserved verified Store
->   MSIX, `SHA256SUMS.txt`, `release-manifest.json` and `RELEASE_NOTES.md`.
+> - **GitHub Releases history:** **v1.0.2** is latest and **v1.0.1** is the previous
+>   published Release. The historical `v1.0.0` tag remains unchanged at `6164b2e…`
+>   and has **no GitHub Release**; v1.0.0 and older are not published releases.
+> - **Assets:** NSIS Setup EXE, Portable ZIP, x64 MSI, verified Store MSIX,
+>   `SHA256SUMS.txt`, `release-manifest.json` and `RELEASE_NOTES.md`.
+> - **What's fixed in 1.0.2:** external applications added in e-Munshi now open in
+>   their own isolated native Windows window while the e-Munshi workspace stays on
+>   its current page. The window has no Tauri capabilities or initialization script
+>   and allows only HTTP(S) navigation.
 > - **Signing:** direct NSIS/portable/MSI packages are currently **unsigned**
 >   because no trusted CA-issued Authenticode credential is configured; Windows may
 >   show Unknown publisher/SmartScreen. Checksums are not publisher signatures and
@@ -42,17 +46,18 @@
 >   `release.yml` remains the Authenticode + Minisign updater gate.
 > - **Microsoft Store:** **available now on the Microsoft Store:**
 >   [e-Munshi Desktop](https://apps.microsoft.com/detail/9N2LWF9TK7SW)
->   (Store Product ID `9N2LWF9TK7SW`). The unsigned Store-ingestion MSIX is also
->   preserved as a v1.0.1 Release asset. Microsoft Store manages signing, updates
->   and certification for the Store-installed edition; the public Store page is the
->   authoritative availability listing.
-> - **Verification:** v1.0.1 assets are from merged-main CI run `50711169238`
->   artifact `windows-release-candidate` (ID `17401180042`, digest
->   `sha256:e4908b83855113b9701773c0cab850c00dc3bf0778d521d9e1ce058fc7b525c3`)
->   and passed independent revalidation (68 checks, 0 failures).
+>   (Store Product ID `9N2LWF9TK7SW`; public page currently serves v1.0.1).
+>   The **v1.0.2 Store update was submitted for Microsoft certification on
+>   23 December 2026** (Submission 2): package Validated, Store listing What's new
+>   updated, current stage **In certification / Pre-processing**. The public Store
+>   page will reflect v1.0.2 only after Microsoft Store certification and rollout.
+> - **Verification:** v1.0.2 assets are from merged-main CI run `51259182684`
+>   artifact `windows-release-candidate` (ID `17631787487`, digest
+>   `sha256:2fa4e264dd8241f96596c8783ac2e3e74fbf0a04a9dcf8b8af2737641aafeec4`)
+>   and passed staged independent validation (69 checks, 0 failures).
 >
 > See [docs/RELEASE_STATUS.md](docs/RELEASE_STATUS.md) for the current release
-> record and the [v1.0.1 release notes](docs/releases/v1.0.1.md). The v1.0.0 tag is
+> record and the [v1.0.2 release notes](docs/releases/v1.0.2.md). The v1.0.0 tag is
 > not moved, recreated or reused.
 
 ## Overview
