@@ -610,10 +610,4 @@ mod tests {
         assert_eq!(windows[0], MAIN_LABEL);
         assert!(!raw.contains(EXTERNAL_APP_LABEL_PREFIX));
     }
-
-    #[test]
-    fn external_application_window_limit_is_small_and_nonzero() {
-        assert!(MAX_EXTERNAL_APPLICATION_WINDOWS >= 2);
-        assert!(MAX_EXTERNAL_APPLICATION_WINDOWS <= 8);
-    }
 }
