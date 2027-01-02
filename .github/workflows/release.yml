@@ -190,7 +190,7 @@ jobs:
 
       # Gate 12 (continued): only fully verified files are uploaded.
       - name: "Upload verified release candidate artifact"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-assets
           path: release/*

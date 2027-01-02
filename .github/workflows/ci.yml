@@ -40,7 +40,7 @@ jobs:
       - run: npm run security:scan
       - name: Upload Playwright diagnostics on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-diagnostics
           path: |
@@ -159,7 +159,7 @@ jobs:
           EMUNSHI_TEST_BINARY_PATH: src-tauri/target/release/emunshi-desktop.exe
         run: npm run test:store
       - name: Upload validated four-format Windows release candidate
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-release-candidate
           path: |

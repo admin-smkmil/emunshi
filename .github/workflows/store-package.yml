@@ -73,7 +73,7 @@ jobs:
           Get-Content store-msix/SHA256SUMS.txt
 
       - name: Upload verified unsigned Store MSIX candidate
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: store-msix
           path: store-msix/
